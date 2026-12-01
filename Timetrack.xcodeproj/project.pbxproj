@@ -78,6 +78,7 @@
 		30C7E5169EE7DCFE47AAEA97 /* TimetrackCore in Frameworks */ = {isa = PBXBuildFile; productRef = 44030A0ED502D396B15AB42D /* TimetrackCore */; };
 		30D2583DE2256E52FCAD663C /* IconCatalog.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00034D02ECB5AFAE00E8D16D /* IconCatalog.generated.swift */; };
 		318EB7FA664F47C8284A3DBA /* CalendarAutoSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9B96E227B5E58CBE6CDA4A2 /* CalendarAutoSync.swift */; };
+		32313974965D13E11E8A933B /* TimeSwipeDeleteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AC41C28CD18FC266C9DD8C8 /* TimeSwipeDeleteTests.swift */; };
 		32E5D9A4FB08865626415A86 /* AppearanceShotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DB87D8AB149537B70B2527E /* AppearanceShotTests.swift */; };
 		32FCFEED13A56D37DDD19622 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E21F1785484A3EC6DC62CD29 /* Assets.xcassets */; };
 		3311E76F810056A5FC55FD39 /* U3.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 70236B84EE4290EB8A5CD7CE /* U3.xcstrings */; };
@@ -558,6 +559,7 @@
 		56BAC6516C9D6BDE4ACEFDB9 /* SuggestionViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuggestionViews.swift; sourceTree = "<group>"; };
 		56CA38F0CFAEA12FDCC59C72 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInView.swift; sourceTree = "<group>"; };
 		57A2F77CF1674E4E12728A62 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5AC41C28CD18FC266C9DD8C8 /* TimeSwipeDeleteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeSwipeDeleteTests.swift; sourceTree = "<group>"; };
 		5ADB676A82CBB94A79D03411 /* TimetrackWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TimetrackWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5AFD26FCA4052F754245AA60 /* MacShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacShortcuts.swift; sourceTree = "<group>"; };
 		5B48FCC96F4DFEE3ADA2D186 /* VacationAccountCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VacationAccountCard.swift; sourceTree = "<group>"; };
@@ -909,6 +911,7 @@
 				4CBE9F0838998E11FE54394B /* SuggestionsTrashTests.swift */,
 				673DD3F5DA3A19CD40620537 /* TimeCalendarTests.swift */,
 				6C3C3ECA98BB99EF568CE7C1 /* TimePolishShotTests.swift */,
+				5AC41C28CD18FC266C9DD8C8 /* TimeSwipeDeleteTests.swift */,
 				063404462ED7AFBF099CDC1D /* TodayButtonsTests.swift */,
 				3B7FEE6E9A9DC51196D75D15 /* U2ShotTests.swift */,
 				E771F3E3F4B4C20FB8F4E03D /* VacationReminderTests.swift */,
@@ -1907,6 +1910,7 @@
 				AB736962669B87E3ECD683C1 /* SuggestionsTrashTests.swift in Sources */,
 				1DDB2CA107A46D28573487E6 /* TimeCalendarTests.swift in Sources */,
 				93E1BABAC7C79B32FA183BF7 /* TimePolishShotTests.swift in Sources */,
+				32313974965D13E11E8A933B /* TimeSwipeDeleteTests.swift in Sources */,
 				99F3E3509C85A93432F9C75B /* TodayButtonsTests.swift in Sources */,
 				4C9B0D8EF4CC7DC395C4E68A /* U2ShotTests.swift in Sources */,
 				AF65F3440AC015F904519C17 /* VacationReminderTests.swift in Sources */,

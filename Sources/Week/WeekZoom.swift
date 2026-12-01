@@ -88,6 +88,8 @@ struct WeekDayList: View {
                 WeekSummaryCard(days: pageDays ?? [], weekEnd: LocalDays.adding(6, to: monday) ?? monday, today: store.calendar.day(for: .now),
                                 week: isCurrent ? week : nil, canPlan: canPlan && isCurrent, startPlanning: startPlanning)
                     .listRowBackground(Color.clear).listRowInsets(.init(top: 0, leading: 0, bottom: 4, trailing: 0)).listRowSeparator(.hidden)
+                    // EA9B6098: a swipe on a booking row reveals its actions instead of turning the week (the probe sits in a list row).
+                    .background { RowSwipePriority().frame(width: 0, height: 0) }
                 if isCurrent, let error = store.error {
                     ErrorBannerView(error: error) { Task { await store.load() } }
                         .listRowBackground(Color.clear).listRowSeparator(.hidden)

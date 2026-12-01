@@ -34,14 +34,14 @@ final class WeekSwipeTests: XCTestCase {
         let start = title()
         sleep(2)
         shot("week-before")
-        // Swipe left on the strip = next week.
-        el("week.pages").swipeLeft()
+        // Swipe left on the week summary card = next week (a swipe on a booking row reveals its actions instead, EA9B6098).
+        swipeOnSummaryCard(toLeft: true)
         XCTAssertTrue(waitForTitle(notEqualTo: start), "swipe left did not change the week")
         let next = title()
         sleep(1)
         shot("week-next")
         // Swipe right = back.
-        el("week.pages").swipeRight()
+        swipeOnSummaryCard(toLeft: false)
         XCTAssertTrue(waitForTitle(equalTo: start), "swipe right did not return to the first week")
         XCTAssertNotEqual(next, start)
         // The buttons keep working.
@@ -49,6 +49,14 @@ final class WeekSwipeTests: XCTestCase {
         XCTAssertTrue(waitForTitle(notEqualTo: start))
         el("time.today").tap()
         XCTAssertTrue(waitForTitle(equalTo: start))
+    }
+
+    /// Drags across the week summary card at the top of the page: no booking row there, so the pager turns the week.
+    private func swipeOnSummaryCard(toLeft: Bool) {
+        let pages = el("week.pages")
+        let from = pages.coordinate(withNormalizedOffset: CGVector(dx: toLeft ? 0.85 : 0.15, dy: 0.1))
+        let to = pages.coordinate(withNormalizedOffset: CGVector(dx: toLeft ? 0.15 : 0.85, dy: 0.1))
+        from.press(forDuration: 0.05, thenDragTo: to)
     }
 
     /// A day of the strip (the ids are the ISO dates of the shown week).

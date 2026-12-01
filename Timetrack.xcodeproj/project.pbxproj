@@ -71,6 +71,7 @@
 		2D66B67A7F45712FB6D478B9 /* SettingsLanding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A3298E7E869B25F85E0A1D1 /* SettingsLanding.swift */; };
 		2E16F1E67DF6B39F85C6BC5B /* LiveActivityViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EA04FE3AF0A631BE08DC9E1 /* LiveActivityViews.swift */; };
 		2EE430D74FEF512CA95B8127 /* ProfilePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B86BA31543CA39F3739D2043 /* ProfilePage.swift */; };
+		2EED270BA7620DF2A374430C /* RowSwipePriority.swift in Sources */ = {isa = PBXBuildFile; fileRef = 220E44691E17886078017AE5 /* RowSwipePriority.swift */; };
 		2F85187B902C40C214900927 /* TimetrackWidgetMac.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6AFED35FEDDDCA6FF903C27A /* TimetrackWidgetMac.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		2FB49DC004BD2DC6AB785B48 /* ReportCopySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2BA66F292A56DEB5E6CF5A1 /* ReportCopySheet.swift */; };
 		305AE3BD8A638B02FECC7D80 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B00CEADF7DB2FF6603875D8 /* RootView.swift */; };
@@ -365,6 +366,7 @@
 		F708A6F22A997C13BD4BD459 /* VacationScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 107B571DCC7A09FAC53B31E7 /* VacationScreen.swift */; };
 		F843B04216D4ED267C46C565 /* WidgetPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43E08357964E18B82C99CDE5 /* WidgetPublisher.swift */; };
 		F8A39076FD67512713E92403 /* TimetrackMonogramT.icon in Resources */ = {isa = PBXBuildFile; fileRef = EF9AA59F7A893666CBE8FA97 /* TimetrackMonogramT.icon */; };
+		F8F9C50C15E1D19C65D1D4A0 /* RowSwipePriority.swift in Sources */ = {isa = PBXBuildFile; fileRef = 220E44691E17886078017AE5 /* RowSwipePriority.swift */; };
 		FA23457AF9E729306A92C413 /* ComplicationGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = D728A14521078775540E5870 /* ComplicationGallery.swift */; };
 		FA2B7FA856806F9E2A84C979 /* CancelledViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D342DA041C0222EB24980E5 /* CancelledViews.swift */; };
 		FA3212933F3BEEA743553003 /* NotificationSettingsSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC115907D12F08892FD067ED /* NotificationSettingsSupport.swift */; };
@@ -504,6 +506,7 @@
 		201D14616860F0D47D10B53F /* AutomationSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationSettingsView.swift; sourceTree = "<group>"; };
 		20F6CD08AEBBEA531E9C333B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		21C41102BACA1C267DEC0C65 /* CalendarIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarIntegrationTests.swift; sourceTree = "<group>"; };
+		220E44691E17886078017AE5 /* RowSwipePriority.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RowSwipePriority.swift; sourceTree = "<group>"; };
 		22C089E2303199136FDFB343 /* TimetrackSunset.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = TimetrackSunset.icon; sourceTree = "<group>"; };
 		2A3298E7E869B25F85E0A1D1 /* SettingsLanding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsLanding.swift; sourceTree = "<group>"; };
 		2AD8FE9572A2092993DF814B /* StatisticsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatisticsScreen.swift; sourceTree = "<group>"; };
@@ -1139,6 +1142,7 @@
 				E5B8594F1AE8E9EDA0C3B820 /* PlanGridView.swift */,
 				4B5D4CF576559A265FF5EC78 /* PlanningArea.swift */,
 				3C7FD87BEC4B8994CC682F49 /* PlanningArea.xcstrings */,
+				220E44691E17886078017AE5 /* RowSwipePriority.swift */,
 				2E57CC4DA2A3708A5301649E /* SharingViews.swift */,
 				486DE3E098A8C22CB2E4DC2C /* TimeHub.swift */,
 				F2C1348A5C4F090840B1A121 /* VacationPlannerView.swift */,
@@ -1675,6 +1679,7 @@
 				05E50D26F9F57CBB40367636 /* ReviewChip.swift in Sources */,
 				7F324B78744B8F7B854BBE6B /* ReviewReasonText.swift in Sources */,
 				A4895B951818FA56A9B32BAD /* RootView.swift in Sources */,
+				F8F9C50C15E1D19C65D1D4A0 /* RowSwipePriority.swift in Sources */,
 				2D66B67A7F45712FB6D478B9 /* SettingsLanding.swift in Sources */,
 				B84DC32BAC6B7A08ABA65F4C /* SettingsRows.swift in Sources */,
 				ED52BD1346D78AD51B2333D7 /* SettingsView.swift in Sources */,
@@ -1826,6 +1831,7 @@
 				C804B38ABE2DC59966E2B014 /* ReviewReasonText.swift in Sources */,
 				56938F56A4C336F50CE0A203 /* ReviewSheet.swift in Sources */,
 				EA2C0B9A74F7A4A74FFABF97 /* RootView.swift in Sources */,
+				2EED270BA7620DF2A374430C /* RowSwipePriority.swift in Sources */,
 				5FB6074BF21AA98776C12BC0 /* SettingsLanding.swift in Sources */,
 				FE944C1071A8C2DACBA2581B /* SettingsRows.swift in Sources */,
 				239165EC0EBAB514D6320BBD /* SettingsSubpages.swift in Sources */,

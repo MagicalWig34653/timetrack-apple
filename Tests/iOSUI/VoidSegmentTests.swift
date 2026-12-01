@@ -67,14 +67,20 @@ final class VoidSegmentTests: XCTestCase {
     }
 
     private func segmentCell(_ note: String) -> XCUIElement {
-        app.cells.containing(NSPredicate(format: "label CONTAINS %@", note)).firstMatch
+        // Neighbour week pages are alive but off screen and may hold the same note: only the visible one counts.
+        let cells = app.cells.containing(NSPredicate(format: "label CONTAINS %@", note))
+        return cells.allElementsBoundByIndex.first { $0.isHittable } ?? app.cells["no-visible-match"]
     }
 
     /// The list is lazy: bring the row on screen in the seeded previous week.
     private func reveal(_ note: String) -> XCUIElement {
-        let row = segmentCell(note)
-        for _ in 0..<8 where !(row.exists && row.isHittable) { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
-        return row
+        for _ in 0..<8 where !segmentCell(note).exists { visibleList().swipeUp(velocity: .slow) }
+        return segmentCell(note)
+    }
+
+    /// The week pages are side by side: the first collection view can be a neighbour week outside the screen (EA9B6098).
+    private func visibleList() -> XCUIElement {
+        app.collectionViews.allElementsBoundByIndex.first { $0.isHittable } ?? app.collectionViews.firstMatch
     }
 
     private func voidViaSwipe(_ row: XCUIElement) {

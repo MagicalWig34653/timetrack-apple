@@ -28,6 +28,7 @@ final class TimeSwipeDeleteTests: XCTestCase {
         let row = reveal("Updates ausgerollt")
         XCTAssertTrue(row.waitForExistence(timeout: 10), "seeded booking not shown")
         let title = app.descendants(matching: .any)["calendar.title"].firstMatch.label
+        shot("before")
         row.swipeLeft()
         shot("swiped")
         let swipeVoid = app.buttons["Stornieren"].firstMatch

@@ -1,5 +1,7 @@
 # Stand der Apple-Apps – 17.10.2026
 
+**BA2C1345 (03.12.2026, nach Build 64, nicht hochgeladen):** Stornoblatt (iOS) zeigt den Titel „Eintrag stornieren“ jetzt als Überschrift im Inhalt statt gekürzt zwischen „Abbrechen“ und „Stornieren“ (wie auf dem Mac). `VoidSheetTitleTests` rot in `1948c20`, grün auf iPhone SE und 17 Pro Max, hell/dunkel, Standard- und große Schrift; Bilder `docs/screenshots/ba2c1345-void-title-*.png`, Details `docs/handoffs/BA2C1345-apple.md`. **Gerät ungeprüft.**
+
 **TestFlight Build 64 (01.12.2026):** 0.1.0 (64, `160189d`, iOS) über das Upload-Tor hochgeladen, in App Store Connect VALID (Build-ID `00e37b70-54d3-4c02-8a32-dfe0af5c260d`), interne Gruppe „Ich“ hat den Build, Exportkonformität beantwortet, „Was testen“ (de-DE) gesetzt, extern `READY_FOR_BETA_SUBMISSION` (keine Beta-Prüfung eingereicht). Neu: **EA9B6098** – Buchung im Reiter „Zeit“ (Woche) per Wischgeste stornieren; der Wochen-Pager hatte die Zeilen-Wischaktionen verdrängt (`RowSwipePriority`, Test rot `61303db`, grün `bad2d57`, `docs/handoffs/EA9B6098-apple.md`). Core 1061, Design 31, UI-Tests grün; **Gerät ungeprüft**.
 
 **TestFlight Build 63 (27.11.2026):** 0.1.0 (63, `aa8478f`, iOS) aus dem geprüften Archiv hochgeladen, in App Store Connect VALID (01:04 Uhr), interne Gruppe „Ich“ hat den Build, „Was testen“ (de-DE) gesetzt, keine externe Beta-Prüfung eingereicht. Upload mit Xcode 27.2 wurde angenommen (ersetzt den Hinweis vom 03.11., 27.2 sei nicht zugelassen). **Gerät ungeprüft.**

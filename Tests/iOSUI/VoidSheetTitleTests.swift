@@ -4,7 +4,8 @@ import XCTest
 /// BA2C1345: the title "Eintrag stornieren" of the void sheet was cut to "Eintrag storn…" because the Abbrechen/Stornieren
 /// buttons fill the navigation bar. Opens the sheet by swiping a booking of the current week and checks that the title has
 /// room for its whole text, at the default text size and at a large one (run on the smallest iPhone, SE 3rd generation).
-/// Runs against a THROWAWAY backend seeded by scripts/seed-throwaway.py (env TT_DEV_SERVER, TT_DEV_COOKIE); voids nothing.
+/// Runs against a THROWAWAY backend seeded by scripts/seed-throwaway.py (env TT_DEV_SERVER, TT_DEV_COOKIE); uses today's "Planung Sprint",
+/// which no other test voids, and voids nothing itself.
 final class VoidSheetTitleTests: XCTestCase {
     private let title = "Eintrag stornieren"
 
@@ -32,7 +33,7 @@ final class VoidSheetTitleTests: XCTestCase {
         tab.tap()
         XCTAssertTrue(app.buttons["time.new"].waitForExistence(timeout: 10))
 
-        let row = reveal("Updates ausgerollt", in: app)
+        let row = reveal("Planung Sprint", in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 10), "seeded booking not shown")
         row.swipeLeft()
         let swipeVoid = app.buttons["Stornieren"].firstMatch
@@ -53,7 +54,9 @@ final class VoidSheetTitleTests: XCTestCase {
         let font = UIFont.systemFont(ofSize: base.pointSize, weight: .semibold)
         let needed = (title as NSString).size(withAttributes: [.font: font])
         let frame = heading.frame
-        XCTAssertGreaterThanOrEqual(frame.width * frame.height, needed.width * needed.height * 0.95,
+        // SwiftUI draws SF with its size-specific tracking, which NSString sizing leaves out: a whole title measures ~92 % of
+        // `needed` (about 4 % less on each axis), a cut one ("Eintrag st…") about 65 %.
+        XCTAssertGreaterThanOrEqual(frame.width * frame.height, needed.width * needed.height * 0.85,
                                     "title cut off: drawn \(frame.size), needs at least \(needed) on one line")
         XCTAssertTrue(app.windows.firstMatch.frame.contains(frame), "title runs off screen: \(frame)")
         XCTAssertTrue(heading.isHittable, "title hidden behind other controls")

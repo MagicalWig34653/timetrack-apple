@@ -153,6 +153,12 @@ struct VoidSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: TT.Space.l) {
+                    // BA2C1345: the title lives in the content, not the navigation bar, where Abbrechen/Stornieren leave it no room.
+                    Text("void.title")
+                        .font(TTFont.sectionTitle)
+                        .foregroundStyle(TT.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
                     FormSection("editor.reason", footer: "void.hint") {
                         TextField("editor.reason", text: $reason).accessibilityIdentifier("void.reason").padding(TT.Space.l)
                     }
@@ -161,7 +167,6 @@ struct VoidSheet: View {
                 .padding(TT.Space.l)
             }
             .ttScreenBackground()
-            .navigationTitle("void.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("common.cancel") { dismiss() } }

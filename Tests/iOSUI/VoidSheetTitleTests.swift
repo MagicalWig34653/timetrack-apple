@@ -2,12 +2,14 @@ import UIKit
 import XCTest
 
 /// BA2C1345: the title "Eintrag stornieren" of the void sheet was cut to "Eintrag storn…" because the Abbrechen/Stornieren
-/// buttons fill the navigation bar. Opens the sheet by swiping a booking of the current week and checks that the title has
-/// room for its whole text, at the default text size and at a large one (run on the smallest iPhone, SE 3rd generation).
-/// Runs against a THROWAWAY backend seeded by scripts/seed-throwaway.py (env TT_DEV_SERVER, TT_DEV_COOKIE); uses today's "Planung Sprint",
-/// which no other test voids, and voids nothing itself.
+/// buttons fill the navigation bar. Opens the sheet from both entries (swiping a booking of the current week in "Zeit", and
+/// "Löschen" in "Zu prüfen") and checks that the title has room for its whole text, from the default text size up to the largest
+/// accessibility size (run on the smallest iPhone, SE 3rd generation). Runs against a THROWAWAY backend seeded by
+/// scripts/seed-review.py (env TT_DEV_SERVER, TT_DEV_COOKIE): swipes today's "Planung Sprint", which no other test voids, opens the
+/// flagged "Lernfeld 5" from "Zu prüfen", and voids nothing itself.
 final class VoidSheetTitleTests: XCTestCase {
     private let title = "Eintrag stornieren"
+    private enum Entry { case week, review }
 
     func testTitleFullyReadableAtDefaultTextSize() throws {
         try assertTitleReadable(textSize: nil, shotName: "default")
@@ -17,7 +19,19 @@ final class VoidSheetTitleTests: XCTestCase {
         try assertTitleReadable(textSize: "UICTContentSizeCategoryAccessibilityL", shotName: "large")
     }
 
-    private func assertTitleReadable(textSize: String?, shotName: String) throws {
+    func testTitleFullyReadableAtLargestTextSize() throws {
+        try assertTitleReadable(textSize: "UICTContentSizeCategoryAccessibilityXXXL", shotName: "largest")
+    }
+
+    func testTitleFullyReadableFromReviewList() throws {
+        try assertTitleReadable(textSize: nil, shotName: "review", entry: .review)
+    }
+
+    func testTitleFullyReadableFromReviewListAtLargeTextSize() throws {
+        try assertTitleReadable(textSize: "UICTContentSizeCategoryAccessibilityL", shotName: "review-large", entry: .review)
+    }
+
+    private func assertTitleReadable(textSize: String?, shotName: String, entry: Entry = .week) throws {
         continueAfterFailure = false
         let env = ProcessInfo.processInfo.environment
         let app = XCUIApplication()
@@ -33,12 +47,24 @@ final class VoidSheetTitleTests: XCTestCase {
         tab.tap()
         XCTAssertTrue(app.buttons["time.new"].waitForExistence(timeout: 10))
 
-        let row = reveal("Planung Sprint", in: app)
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "seeded booking not shown")
-        row.swipeLeft()
-        let swipeVoid = app.buttons["Stornieren"].firstMatch
-        XCTAssertTrue(swipeVoid.waitForExistence(timeout: 5), "swipe on the booking did not reveal the void action")
-        swipeVoid.tap()
+        switch entry {
+        case .week:
+            let row = reveal("Planung Sprint", in: app)
+            if !row.waitForExistence(timeout: 10) { shot("\(env["TT_SHOT_PREFIX"] ?? "void-title")-\(shotName)-search") }
+            XCTAssertTrue(row.exists, "seeded booking not shown")
+            row.swipeLeft()
+            let swipeVoid = app.buttons["Stornieren"].firstMatch
+            XCTAssertTrue(swipeVoid.waitForExistence(timeout: 5), "swipe on the booking did not reveal the void action")
+            swipeVoid.tap()
+        case .review:
+            let banner = app.descendants(matching: .any)["time.review"].firstMatch
+            XCTAssertTrue(banner.waitForExistence(timeout: 10), "no \"zu prüfen\" banner: seed with scripts/seed-review.py")
+            banner.tap()
+            let delete = app.descendants(matching: .any)["review.delete"].firstMatch
+            XCTAssertTrue(delete.waitForExistence(timeout: 10), "flagged booking missing in \"Zu prüfen\"")
+            for _ in 0..<4 where !delete.isHittable { app.descendants(matching: .any)["review.sheet"].firstMatch.swipeUp(velocity: .slow) }
+            delete.tap()
+        }
         XCTAssertTrue(app.textFields["void.reason"].waitForExistence(timeout: 5))
 
         let heading = app.staticTexts[title].firstMatch
@@ -60,20 +86,50 @@ final class VoidSheetTitleTests: XCTestCase {
                                     "title cut off: drawn \(frame.size), needs at least \(needed) on one line")
         XCTAssertTrue(app.windows.firstMatch.frame.contains(frame), "title runs off screen: \(frame)")
         XCTAssertTrue(heading.isHittable, "title hidden behind other controls")
+        XCTAssertTrue(app.textFields["void.reason"].isHittable, "reason field pushed out of the sheet")
         app.navigationBars.buttons["Abbrechen"].tap()
     }
 
     private func segmentCell(_ note: String, in app: XCUIApplication) -> XCUIElement {
-        // Neighbour week pages are alive but off screen and may hold the same note: only the visible one counts.
+        // Neighbour week pages are alive but off screen and may hold the same note: only a cell of the shown page counts.
+        let width = app.windows.firstMatch.frame.width
         let cells = app.cells.containing(NSPredicate(format: "label CONTAINS %@", note))
-        return cells.allElementsBoundByIndex.first { $0.isHittable } ?? app.cells["no-visible-match"]
+        return cells.allElementsBoundByIndex.first { $0.frame.minX >= 0 && $0.frame.maxX <= width + 1 } ?? app.cells["no-visible-match"]
     }
 
     private func reveal(_ note: String, in app: XCUIApplication) -> XCUIElement {
-        for _ in 0..<12 where !segmentCell(note, in: app).exists {
-            (app.collectionViews.allElementsBoundByIndex.first { $0.isHittable } ?? app.collectionViews.firstMatch).swipeUp(velocity: .slow)
+        // Short drags low in the screen: on the SE only a narrow band of the week list shows between the week header and the
+        // "Jetzt" bar (at the largest text size about a fifth of the screen), so a swipe flings the row past it; the "zu prüfen"
+        // banner above is a collection view of its own. The list may open scrolled past the row: look down first, then up.
+        func drag(_ from: CGFloat, _ to: CGFloat) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)), withVelocity: .slow, thenHoldForDuration: 0.2)
         }
-        return segmentCell(note, in: app)
+        // Selecting a day in the week strip scrolls the list to it; today is selected already, so pick another day first.
+        // At the largest text size the days before today are far longer than a few drags.
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        let todayID = "strip.\(formatter.string(from: .now))"
+        let today = app.descendants(matching: .any)[todayID]
+        let otherDay = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'strip.' AND identifier != %@", todayID)).firstMatch
+        if today.waitForExistence(timeout: 5), otherDay.exists {
+            otherDay.tap()
+            today.tap()
+            _ = segmentCell(note, in: app).waitForExistence(timeout: 3)
+        }
+        for _ in 0..<30 where !segmentCell(note, in: app).exists { drag(0.72, 0.62) }
+        for _ in 0..<30 where !segmentCell(note, in: app).exists { drag(0.64, 0.74) }
+        // Then bring the row into that band, so its middle is not under the header or the bar.
+        let height = app.windows.firstMatch.frame.height
+        var row = segmentCell(note, in: app)
+        for _ in 0..<20 where row.exists && !row.isHittable {
+            let step = max(-0.12, min(0.12, (row.frame.midY - height * 0.7) / height))
+            guard abs(step) > 0.01 else { break }
+            drag(0.7, 0.7 - step)
+            row = segmentCell(note, in: app)
+        }
+        return row
     }
 
     private func shot(_ name: String) {

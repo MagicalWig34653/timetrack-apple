@@ -7,4 +7,14 @@ Aufgefallen bei EA9B6098: Im Stornoblatt (Reiter „Zeit“ › Buchung wischen 
 - Ebenfalls grün mit dem Fix: `TimeSwipeDeleteTests` (SE), `VoidSegmentTests` 3/4 auf dem SE und `testVoidDoubleTap` auf dem 17 Pro Max, Core 1061, Design 31.
 - Vorbestehend, nicht Teil dieses Fixes: `VoidSegmentTests.testVoidDoubleTap` findet auf dem iPhone SE die Buchung „Updates ausgerollt“ der Vorwoche nicht (Zeile 55, vor dem Öffnen des Blatts); ohne Fix identisch rot, auf dem 17 Pro Max grün.
 - Bilder vorher/nachher (beschriftet, hell/dunkel, beide Schriftgrößen): `docs/screenshots/ba2c1345-void-title-{se,max}-{light,dark}.png`.
-- Nicht geprüft: Gerät, iPad, Schriftgrößen über AccessibilityL, VoiceOver am Gerät. Kein TestFlight-Upload.
+- Nicht geprüft: Gerät, iPad, VoiceOver am Gerät (Schriftgrößen: Standard, AX L und AX XXXL geprüft, siehe unten). Kein TestFlight-Upload.
+
+## Nachforderung nach Abnahme (03.12.2026, Urteil „Needs changes“)
+
+- B2 größte Schrift: `VoidSheetTitleTests` prüft jetzt auch Bedienungshilfen XXXL. Dort brach der Titel zwar um, schob aber das Feld „Grund der Änderung“ aus dem halbhohen Blatt. Das Blatt öffnet sich bei Bedienungshilfen-Größen deshalb in voller Höhe (`presentationDetents`, sonst unverändert halbhoch); der Test verlangt, dass das Feld erreichbar ist.
+- B3 Einstieg „Zu prüfen“: zwei neue Fälle öffnen das Blatt über „1 zu prüfen“ › „Löschen“ (Standard- und große Schrift). Neues Seed `scripts/seed-review.py` markiert dafür „Lernfeld 5“ von heute als „zu prüfen“. Ohne Fix rot (Titel in der Leiste bzw. fehlt), mit Fix grün.
+- B4: Überschrift mit demselben Einzug wie die Abschnittsbeschriftung darunter.
+- Test-Infrastruktur: Mit dem „zu prüfen“-Hinweis über der Woche bleibt auf dem SE nur ein schmaler Streifen der Wochenliste (bei AX XXXL rund ein Fünftel des Bildschirms); Wischen schleuderte die Buchung daran vorbei. Der Test springt jetzt über den Tagesstreifen (`strip.<Datum>`) zu heute, sucht mit kurzen Ziehgesten und zieht die Zeile in den sichtbaren Streifen.
+- Belege: `VoidSheetTitleTests` 5/5 grün auf dem iPhone SE hell und dunkel (dunkel ein Absturz des xctest-Prozesses beim Start, Einzelwiederholung grün); `TimeSwipeDeleteTests` auf dem SE grün. Die Nachher-Bilder der ersten Runde zeigen die Überschrift noch ohne den Einzug aus B4.
+- Bilder: `docs/screenshots/ba2c1345-void-title-se-{largest,review}-{light,dark}.png`.
+- B1 (Bilder an der Karte): Todolino war in dieser Session abgemeldet; die Bilder liegen im Repo, das Anhängen bleibt beim Brain bzw. nach erneuter Anmeldung.

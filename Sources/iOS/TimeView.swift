@@ -146,6 +146,7 @@ struct VoidSheet: View {
     let store: TimeListStore
     let segment: Segment
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var reason = ""
     @State private var busy = false
 
@@ -158,6 +159,7 @@ struct VoidSheet: View {
                         .font(TTFont.sectionTitle)
                         .foregroundStyle(TT.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, TT.Space.s) // same inset as the section label below
                         .accessibilityAddTraits(.isHeader)
                     FormSection("editor.reason", footer: "void.hint") {
                         TextField("editor.reason", text: $reason).accessibilityIdentifier("void.reason").padding(TT.Space.l)
@@ -184,7 +186,8 @@ struct VoidSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        // At accessibility text sizes the title wraps and would push the reason field out of a half-height sheet (BA2C1345).
+        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium])
         .onAppear { store.error = nil; TTHaptics.play(.confirmDestructive) } // the confirmation appeared; success follows from the store
     }
 }

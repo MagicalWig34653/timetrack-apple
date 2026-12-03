@@ -15,6 +15,12 @@ Aufgefallen bei EA9B6098: Im Stornoblatt (Reiter „Zeit“ › Buchung wischen 
 - B3 Einstieg „Zu prüfen“: zwei neue Fälle öffnen das Blatt über „1 zu prüfen“ › „Löschen“ (Standard- und große Schrift). Neues Seed `scripts/seed-review.py` markiert dafür „Lernfeld 5“ von heute als „zu prüfen“. Ohne Fix rot (Titel in der Leiste bzw. fehlt), mit Fix grün.
 - B4: Überschrift mit demselben Einzug wie die Abschnittsbeschriftung darunter.
 - Test-Infrastruktur: Mit dem „zu prüfen“-Hinweis über der Woche bleibt auf dem SE nur ein schmaler Streifen der Wochenliste (bei AX XXXL rund ein Fünftel des Bildschirms); Wischen schleuderte die Buchung daran vorbei. Der Test springt jetzt über den Tagesstreifen (`strip.<Datum>`) zu heute, sucht mit kurzen Ziehgesten und zieht die Zeile in den sichtbaren Streifen.
-- Belege: `VoidSheetTitleTests` 5/5 grün auf dem iPhone SE hell und dunkel (dunkel ein Absturz des xctest-Prozesses beim Start, Einzelwiederholung grün); `TimeSwipeDeleteTests` auf dem SE grün. Die Nachher-Bilder der ersten Runde zeigen die Überschrift noch ohne den Einzug aus B4.
+- Belege: `VoidSheetTitleTests` 5/5 grün auf dem iPhone SE hell und dunkel (dunkel ein Absturz des xctest-Prozesses beim Start, Einzelwiederholung grün); `TimeSwipeDeleteTests` auf dem SE grün.
 - Bilder: `docs/screenshots/ba2c1345-void-title-se-{largest,review}-{light,dark}.png`.
 - B1 (Bilder an der Karte): Todolino war in dieser Session abgemeldet; die Bilder liegen im Repo, das Anhängen bleibt beim Brain bzw. nach erneuter Anmeldung.
+
+## Zweite Nachforderung (03.12.2026, Urteil „Needs changes“)
+
+- Die vier Woche-Tafeln `docs/screenshots/ba2c1345-void-title-{se,max}-{light,dark}.png` sind jetzt am Stand `48a3c82` neu aufgenommen. Sie zeigen den ganzen Bildschirm, damit das Blatt bei AX L in voller Höhe sichtbar ist. Der Stand steht in der Tafel.
+- iPhone 17 Pro Max mit `48a3c82`: `VoidSheetTitleTests` Standard- und große Schrift (AX L), hell und dunkel, grün. Auf dem iPhone SE dieselben 4 Fälle ebenfalls grün (Wegwerf-Backend aus `scripts/seed-throwaway.py`).
+- Möglicher Folgepunkt, nicht Teil dieser Karte: In „Zu prüfen“ heißt der Knopf „Eintrag löschen“, er öffnet aber das Blatt „Eintrag stornieren“ (zwei Wörter für dieselbe Handlung).

@@ -430,7 +430,7 @@ enum AutomationLogText {
         var text: String
         switch entry.decision {
         case .pendingStarted: text = "Ankunft vorgemerkt, Aufenthalt wird nach der Wartezeit geprüft"
-        case .alreadyInside: text = "Ignoriert: Ankunft war schon vorgemerkt"
+        case .alreadyInside: text = entry.detail ?? "Ignoriert: Ankunft war schon vorgemerkt"
         case .cooldown: text = "Ignoriert: zu kurz nach der letzten Abfahrt"
         case .modeOff: text = "Ignoriert: Automatik für diesen Ort ist aus"
         case .globalOff: text = "Ignoriert: Standortautomatik ist aus"
@@ -449,15 +449,15 @@ enum AutomationLogText {
         case .dropped: text = "Vom Server abgelehnt: \(entry.detail ?? "")"
         case .unauthorized: text = "Gerätetoken ungültig: bitte unter „Gerätetoken“ neu erzeugen"
         case .leaveScheduled: text = "Verlassen vorgemerkt: \(entry.detail ?? "Timer wird nach der Wartezeit geprüft")"
-        case .leaveStayTooShort: text = "Verlassen ignoriert: Aufenthalt zu kurz (Vorbeifahrt), Timer läuft weiter"
+        case .leaveStayTooShort: text = "Verlassen ignoriert: Aufenthalt zu kurz (Vorbeifahrt), nichts gestoppt"
         case .leaveStopped: text = "Verlassen: \(entry.detail ?? "Timer gestoppt")"
         case .leaveStopQueued: text = "Verlassen: \(entry.detail ?? "Stopp wartet auf Verbindung")"
         case .leaveOffered: text = "Verlassen: \(entry.detail ?? "Nachfrage gesendet")"
-        case .leaveReturned: text = "Verlassen abgebrochen: \(entry.detail ?? "wieder am Ort, Timer läuft weiter")"
+        case .leaveReturned: text = "Verlassen abgebrochen: \(entry.detail ?? "wieder am Ort, nichts gestoppt")"
         case .leaveNoTimer: text = "Verlassen: \(entry.detail ?? "kein Timer läuft"), nichts zu stoppen"
         case .leaveTimerRestarted: text = "Verlassen: \(entry.detail ?? "Timer wurde neu gestartet"), nicht gestoppt"
         case .leaveHandledByServer: text = "Verlassen: \(entry.detail ?? "Das Ende schlägt der Server vor")"
-        case .leaveExpired: text = "Verlassen verworfen: zu lange nicht geprüft werden können, Timer läuft weiter"
+        case .leaveExpired: text = "Verlassen verworfen: zu lange nicht geprüft werden können, nichts gestoppt"
         }
         return text
     }

@@ -114,7 +114,7 @@ final class AutomationRuntime {
     #if DEBUG
     /// Simulator only: the iOS 27 simulator does not deliver region events, so a script injects them into the real pipeline
     /// (filter, queue, sender, one-shot fix from `simctl location`). Format: `TT_SIM_REGION=enter:<placeId>@0,exit:<placeId>@45`
-    /// (seconds after launch). `enter:<placeId>@0~900` dates the event 900 s back; `inside:none@3` is the launch reconcile with
+    /// (seconds after launch). `enter:<placeId>@0~900` dates the event 900 s back; `check@5` runs the due checks, `inside:none@3` is the launch reconcile with
     /// no region reported as containing the device (the wake-up behind TestFlight feedback AAR2jbmkh2BBjIlZrK5s3lU).
     /// Not compiled into release builds.
     private func runSimulatedRegionScript() {
@@ -123,9 +123,18 @@ final class AutomationRuntime {
         for item in script.split(separator: ",") {
             let parts = item.split(separator: "@")
             let action = parts[0].split(separator: ":")
-            guard parts.count == 2, action.count == 2 else { continue }
+            guard parts.count == 2, !action.isEmpty else { continue }
             let timing = parts[1].split(separator: "~")
             guard let delay = Double(timing[0]) else { continue }
+            if action[0] == "check" { // a wake-up that runs the due checks (visit / significant change)
+                Task {
+                    try? await Task.sleep(for: .seconds(delay))
+                    NSLog("TT sim event check")
+                    await handle(.visit)
+                }
+                continue
+            }
+            guard action.count == 2 else { continue }
             let back = timing.count > 1 ? Double(timing[1]) ?? 0 : 0
             if action[0] == "inside" {
                 Task {

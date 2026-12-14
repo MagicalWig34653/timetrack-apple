@@ -159,10 +159,23 @@ public actor AutomationEngine {
 
     /// Called when the system reports which regions currently contain the device (launch, after restart). A visit that
     /// the app believes is running but whose place does not contain the device any more ended while no exit event arrived.
+    ///
+    /// "Not inside" alone is not proof: right after the app start the region monitor may not know its states yet and reports
+    /// every place as not containing the device (build 66 ended a just confirmed visit that way). So the exit is only sent when
+    /// one location fix is clearly outside the place; a fix inside, an unclear fix or no fix keeps the visit running, and the
+    /// next wake-up or the real region exit finishes it.
     public func reconcile(insidePlaceIds: Set<UUID>) async {
-        for place in state.places where runtimePhase(place.id) != .outside && !insidePlaceIds.contains(place.id) {
+        let candidates = state.places.filter { runtimePhase($0.id) != .outside && !insidePlaceIds.contains($0.id) }
+        guard !candidates.isEmpty else { return }
+        let fix = await location.currentFix()
+        for place in candidates where runtimePhase(place.id) != .outside {
+            guard PresenceVerification.from(fix: fix, place: place) == .outside else {
+                appendLog(placeName: place.name, trigger: .reconcile, decision: .alreadyInside, confidence: nil, detail: "Abgleich: Ende nicht bestätigt (Standort nicht eindeutig außerhalb), Besuch läuft weiter")
+                continue
+            }
             _ = await leave(place.id, at: now(), trigger: .reconcile)
         }
+        persist()
     }
 
     /// Checks every due pending arrival with at most one location fix. Call on any wake-up (region callback, significant change,
@@ -250,7 +263,7 @@ public actor AutomationEngine {
         appendLog(placeName: place.name, trigger: trigger, decision: result.decision, confidence: nil, detail: nil)
         if state.pendingLeaves.removeValue(forKey: placeId.uuidString) != nil {
             // Back at the place before the wait ended: the user did not leave for good, the timer keeps running.
-            appendLog(placeName: place.name, trigger: trigger, decision: .leaveReturned, confidence: nil, detail: "Wieder am Ort, Timer läuft weiter")
+            appendLog(placeName: place.name, trigger: trigger, decision: .leaveReturned, confidence: nil, detail: "Wieder am Ort, nichts gestoppt")
         }
         persist()
         return AutomationOutcome(decision: result.decision, placeName: place.name, mode: place.mode, dwellMinutes: Int((filter.dwell(for: place) / 60).rounded(.up)))
@@ -306,7 +319,7 @@ public actor AutomationEngine {
                 ? "Nachfrage gesendet: Stopp um \(clock)?" : "Mitteilungen nicht erlaubt, keine Nachfrage möglich"
         case .none:
             switch check.decision {
-            case .leaveReturned: detail = "Wieder am Ort, Timer läuft weiter"
+            case .leaveReturned: detail = "Wieder am Ort, nichts gestoppt"
             case .leaveNoTimer: detail = "Kein Timer läuft"
             case .leaveTimerRestarted: detail = "Timer wurde nach dem Verlassen neu gestartet"
             case .leaveHandledByServer: detail = "Das Ende schlägt der Server vor"

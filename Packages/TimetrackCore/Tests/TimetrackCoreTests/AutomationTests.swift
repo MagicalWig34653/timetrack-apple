@@ -516,11 +516,44 @@ private func makeEngine(clock: Clock, sender: FakeSender?, location: FakeLocatio
     @Test func reconcileEndsVisitsWhoseExitWasMissed() async {
         let clock = Clock(t0)
         let sender = FakeSender()
-        let engine = await makeEngine(clock: clock, sender: sender)
+        let location = FakeLocation()
+        let engine = await makeEngine(clock: clock, sender: sender, location: location)
+        _ = await engine.regionEntered(officeID)
+        clock.advance(2 * 3600)
+        location.fix = fix(at: office(), offsetMeters: 3000)
+        await engine.reconcile(insidePlaceIds: [])
+        #expect(sender.sent.map(\.type) == [.arrival, .presenceConfirmed, .departure])
+    }
+
+    /// Review finding of build 66: the launch reconcile says "not inside" because the region state is not known yet right after
+    /// the app start. A location fix inside the place must overrule it: no departure, the confirmed visit keeps running.
+    @Test func reconcileKeepsVisitWhenFixSaysInside() async {
+        let clock = Clock(t0)
+        let sender = FakeSender()
+        let location = FakeLocation()
+        let engine = await makeEngine(clock: clock, sender: sender, location: location)
+        _ = await engine.regionEntered(officeID)
+        clock.advance(400)
+        location.fix = fix(at: office(), offsetMeters: 20)
+        _ = await engine.evaluate()
+        await engine.reconcile(insidePlaceIds: [])
+        await engine.flush()
+        #expect(sender.sent.map(\.type) == [.arrival, .presenceConfirmed])
+        // The visit still runs: a later real exit is reported.
+        location.fix = fix(at: office(), offsetMeters: 3000)
+        await engine.reconcile(insidePlaceIds: [])
+        #expect(sender.sent.map(\.type) == [.arrival, .presenceConfirmed, .departure])
+    }
+
+    /// No fix (no permission, no GPS): not-inside is unproven, so nothing is ended.
+    @Test func reconcileKeepsVisitWithoutFix() async {
+        let clock = Clock(t0)
+        let sender = FakeSender()
+        let engine = await makeEngine(clock: clock, sender: sender, location: FakeLocation())
         _ = await engine.regionEntered(officeID)
         clock.advance(2 * 3600)
         await engine.reconcile(insidePlaceIds: [])
-        #expect(sender.sent.map(\.type) == [.arrival, .presenceConfirmed, .departure])
+        #expect(!sender.sent.map(\.type).contains(.departure))
     }
 
     /// TestFlight feedback AAR2jbmkh2BBjIlZrK5s3lU ("war schon 9 Uhr im Büro"): the launch reconcile ran while the due check was
@@ -541,7 +574,7 @@ private func makeEngine(clock: Clock, sender: FakeSender?, location: FakeLocatio
             _ = await (checked, reconciled)
             await engine.flush()
             let types = sender.sent.map(\.type)
-            if let departure = types.firstIndex(of: .departure), let confirmation = types.firstIndex(of: .presenceConfirmed), departure < confirmation { violations += 1 }
+            if types.contains(.departure) { violations += 1 }
         }
         #expect(violations == 0)
     }

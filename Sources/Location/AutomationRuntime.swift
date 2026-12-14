@@ -114,19 +114,34 @@ final class AutomationRuntime {
     #if DEBUG
     /// Simulator only: the iOS 27 simulator does not deliver region events, so a script injects them into the real pipeline
     /// (filter, queue, sender, one-shot fix from `simctl location`). Format: `TT_SIM_REGION=enter:<placeId>@0,exit:<placeId>@45`
-    /// (seconds after launch). Not compiled into release builds.
+    /// (seconds after launch). `enter:<placeId>@0~900` dates the event 900 s back; `inside:none@3` is the launch reconcile with
+    /// no region reported as containing the device (the wake-up behind TestFlight feedback AAR2jbmkh2BBjIlZrK5s3lU).
+    /// Not compiled into release builds.
     private func runSimulatedRegionScript() {
         guard let script = ProcessInfo.processInfo.environment["TT_SIM_REGION"] else { return }
         NSLog("TT sim script: %@", script)
         for item in script.split(separator: ",") {
             let parts = item.split(separator: "@")
             let action = parts[0].split(separator: ":")
-            guard parts.count == 2, action.count == 2, let id = UUID(uuidString: String(action[1])), let delay = Double(parts[1]) else { continue }
+            guard parts.count == 2, action.count == 2 else { continue }
+            let timing = parts[1].split(separator: "~")
+            guard let delay = Double(timing[0]) else { continue }
+            let back = timing.count > 1 ? Double(timing[1]) ?? 0 : 0
+            if action[0] == "inside" {
+                Task {
+                    try? await Task.sleep(for: .seconds(delay))
+                    NSLog("TT sim event inside (no region contains the device)")
+                    await handle(.inside([]))
+                }
+                continue
+            }
+            guard let id = UUID(uuidString: String(action[1])) else { continue }
             let entering = action[0] == "enter"
             Task {
                 try? await Task.sleep(for: .seconds(delay))
                 NSLog("TT sim event %@", entering ? "enter" : "exit")
-                await handle(entering ? .enter(id, Date()) : .exit(id, Date()))
+                let date = Date().addingTimeInterval(-back)
+                await handle(entering ? .enter(id, date) : .exit(id, date))
             }
         }
     }

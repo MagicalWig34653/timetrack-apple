@@ -1,6 +1,6 @@
 # Stand der Apple-Apps – 17.10.2026
 
-**TestFlight Build 67 (14.12.2026, 5D392604, nach Abnahme):** Start-Abgleich beendet einen Besuch nur noch bei eindeutig externem Standort-Fix (`ba5869e`); Archiv aus `4b55202`, Upload wartet auf die Bildfreigabe des Brain. Ursache des „nicht am Ort“ am Gerät offen (`docs/handoffs/5D392604-apple.md`).
+**TestFlight Build 67 (14.12.2026, 5D392604, nach Abnahme):** Start-Abgleich beendet einen Besuch nur noch bei eindeutig externem Standort-Fix (`ba5869e`); Archiv aus `150cccd`, Upload wartet auf die Bildfreigabe des Brain. Ursache des „nicht am Ort“ am Gerät offen (`docs/handoffs/5D392604-apple.md`).
 
 **TestFlight Build 66 (14.12.2026):** 0.1.0 (66, `c501043`, iOS) über das Upload-Tor hochgeladen (06:23 Uhr), in App Store Connect VALID (Build-ID `eea735eb-591b-40fa-a30d-a5d7a71545d4`), interne Gruppe „Ich“ hat den Build (`IN_BETA_TESTING`), Exportkonformität beantwortet (`usesNonExemptEncryption` false), „Was testen“ (de-DE) gesetzt und per `asc` gegengelesen, extern `READY_FOR_BETA_SUBMISSION` (nicht zugewiesen). Neu: **5D392604** – Standortautomatik: Die Ereignisse eines Besuchsschritts gehen in einem Zug in die Warteschlange; vorher konnte ein gleichzeitiger Start-Abgleich die Abfahrt vor den Aufenthalt setzen, der Server ignorierte beides (Feedback „War schon 9 Uhr im Büro“). Kerntest rot 297/300 vor dem Fix, Core 1062, Design 31, UI `AutomationVisitOrderTests` hell/dunkel grün (`docs/handoffs/5D392604-apple.md`). **Gerät ungeprüft;** offen: warum der Start-Abgleich Lino als „nicht am Ort“ meldete.
 

@@ -64,6 +64,12 @@ public actor AutomationEventQueue {
         return true
     }
 
+    /// Adds the events of one visit step in one actor turn, so nothing (e.g. a departure from a concurrent reconcile) can slip in
+    /// between them: the server ignores a confirmation that arrives after the departure of the same visit.
+    public func enqueue(contentsOf events: [(event: AutomationEventPayload, placeName: String)]) {
+        for item in events { enqueue(item.event, placeName: item.placeName) }
+    }
+
     /// Sends the queue oldest first (the server orders per device and place, so order matters) and stops at the first transient failure.
     public func drain(using sender: AutomationEventSending) async -> DrainSummary {
         // The actor is re-entrant across `await`: a second drain would send and remove the same head (crash on removeFirst).

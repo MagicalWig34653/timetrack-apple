@@ -523,6 +523,29 @@ private func makeEngine(clock: Clock, sender: FakeSender?, location: FakeLocatio
         #expect(sender.sent.map(\.type) == [.arrival, .presenceConfirmed, .departure])
     }
 
+    /// TestFlight feedback AAR2jbmkh2BBjIlZrK5s3lU ("war schon 9 Uhr im Büro"): the launch reconcile ran while the due check was
+    /// still queueing the arrival and confirmation. The server then saw arrival, departure, confirmation, ignored the late
+    /// confirmation (visit already closed) and booked nothing. A visit's events must reach the queue as one unit, in order.
+    @Test func concurrentReconcileNeverQueuesDepartureBetweenArrivalAndConfirmation() async {
+        var violations = 0
+        for _ in 0..<300 {
+            let clock = Clock(t0)
+            let sender = FakeSender()
+            let location = FakeLocation()
+            let engine = await makeEngine(clock: clock, sender: sender, location: location)
+            _ = await engine.regionEntered(officeID)
+            clock.advance(400)
+            location.fix = fix(at: office(), offsetMeters: 20)
+            async let checked = engine.evaluate()
+            async let reconciled: Void = engine.reconcile(insidePlaceIds: [])
+            _ = await (checked, reconciled)
+            await engine.flush()
+            let types = sender.sent.map(\.type)
+            if let departure = types.firstIndex(of: .departure), let confirmation = types.firstIndex(of: .presenceConfirmed), departure < confirmation { violations += 1 }
+        }
+        #expect(violations == 0)
+    }
+
     @Test func reconcileKeepsVisitsStillInside() async {
         let clock = Clock(t0)
         let sender = FakeSender()

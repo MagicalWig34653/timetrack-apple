@@ -324,9 +324,11 @@ public actor AutomationEngine {
     }
 
     private func apply(_ result: FilterResult, place: AutomationPlace, trigger: LogTrigger) async {
-        for planned in result.events {
-            await queue.enqueue(AutomationEventPayload(eventId: planned.eventId, deviceId: deviceId, placeId: place.id, type: planned.type, occurredAt: planned.occurredAt), placeName: place.name)
-        }
+        // One call for all events: the filter already moved the visit to its new phase, so a concurrent exit (launch reconcile)
+        // may queue its departure at any suspension point in here and must find the whole step queued before it.
+        await queue.enqueue(contentsOf: result.events.map {
+            (AutomationEventPayload(eventId: $0.eventId, deviceId: deviceId, placeId: place.id, type: $0.type, occurredAt: $0.occurredAt), place.name)
+        })
         // Waiting is the normal case of a periodic check and would flood the log.
         if result.decision != .stillWaiting { appendLog(placeName: place.name, trigger: trigger, decision: result.decision, confidence: result.confidence, detail: nil) }
         persist()

@@ -170,7 +170,7 @@ public actor AutomationEngine {
         let fix = await location.currentFix()
         for place in candidates where runtimePhase(place.id) != .outside {
             guard PresenceVerification.from(fix: fix, place: place) == .outside else {
-                appendLog(placeName: place.name, trigger: .reconcile, decision: .alreadyInside, confidence: nil, detail: "Abgleich: Ende nicht bestätigt (Standort nicht eindeutig außerhalb), Besuch läuft weiter")
+                appendLog(placeName: place.name, trigger: .reconcile, decision: .alreadyInside, confidence: nil, detail: "Ende nicht bestätigt, Standort nicht eindeutig außerhalb. Besuch läuft weiter", coalesce: true)
                 continue
             }
             _ = await leave(place.id, at: now(), trigger: .reconcile)

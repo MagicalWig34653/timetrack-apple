@@ -202,7 +202,10 @@ public actor TimerActionQueue {
             entries.removeAll { $0.accountId != nil && $0.accountId != account }
             persist()
         }
-        while let action = entries.first(where: { $0.attention == nil && (account == nil ? $0.accountId == nil : ($0.accountId == nil || $0.accountId == account)) }) {
+        while let action = entries.first(where: { $0.attention == nil }) {
+            // Without an account context an account's entry is left for the app, and everything behind it waits: the order must hold.
+            // (With one, foreign entries were purged above.)
+            if let owner = action.accountId, owner != account { break }
             // The bound account may change while a delivery is in flight (sign-out/sign-in): stop instead of delivering for the wrong one.
             if let account, let current = boundAccount, current != account { break }
             // Backoff after a server failure: the order must hold, so everything behind this entry waits too.

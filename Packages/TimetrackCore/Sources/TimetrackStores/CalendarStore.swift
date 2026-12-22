@@ -216,7 +216,7 @@ public final class CalendarStore {
         var to: LocalDay
         var absences: [Absence]
         var plan: [PlanDay]
-        var evaluations: [DayEvaluation]
+        var evaluations: [DayEvaluation]?
         var holidays: [CalendarDay]
         var years: Set<Int>
     }
@@ -244,7 +244,7 @@ public final class CalendarStore {
         let newYears = years.subtracting(holidayYears)
         async let absenceResult = client.listAbsences(from: from, to: to)
         async let planResult = client.listPlanDays(from: from, to: to)
-        async let evaluationResult = (try? await client.listDays(from: from, to: to)) ?? []
+        async let evaluationResult = try? await client.listDays(from: from, to: to)
         var loadedHolidays: [CalendarDay] = []
         for year in newYears.sorted() { loadedHolidays += try await client.listHolidays(year: year) }
         let (loadedAbsences, loadedPlan, loadedEvaluations) = try await (absenceResult, planResult, evaluationResult)
@@ -274,15 +274,17 @@ public final class CalendarStore {
         var plan = planDays.filter { !($0.key >= fetched.from && $0.key <= fetched.to) }
         for entry in fetched.plan { plan[entry.date] = entry }
         planDays = plan
-        evaluations = evaluations.filter { !($0.key >= fetched.from && $0.key <= fetched.to) }
-        for evaluation in fetched.evaluations { evaluations[evaluation.date] = evaluation }
+        if let loaded = fetched.evaluations { // a failed read keeps what is shown
+            evaluations = evaluations.filter { !($0.key >= fetched.from && $0.key <= fetched.to) }
+            for evaluation in loaded { evaluations[evaluation.date] = evaluation }
+        }
         let union = loadedRange.flatMap { contiguous ? min($0.lowerBound, fetched.from)...max($0.upperBound, fetched.to) : nil } ?? fetched.from...fetched.to
         loadedRange = union
         var key = MonthKey(day: fetched.from)
         let last = MonthKey(day: fetched.to)
         while let current = key, let last, current <= last {
             let range = current.gridRange
-            if range.from >= fetched.from && range.to <= fetched.to { fetchedAt[current] = .now }
+            if fetched.evaluations != nil && range.from >= fetched.from && range.to <= fetched.to { fetchedAt[current] = .now }
             key = current.adding(1)
         }
     }

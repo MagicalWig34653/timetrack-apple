@@ -32,6 +32,18 @@ import Testing
         #expect(result.delivered == 1)
     }
 
+    /// A process without a bound account (widget, Live Activity) must not send its stop ahead of the app's earlier queued start.
+    @Test func unboundDrainDoesNotOvertakeAnEarlierActionOfTheAccount() async {
+        let transport = MockTransport()
+        transport.enqueue("POST /api/v1/time/timer/stop", body: Fixtures.segmentJSON)
+        let queue = TimerActionQueue(fileURL: nil)
+        await queue.enqueue(.init(command: .start(.work), queuedAt: now.addingTimeInterval(-60), accountId: UUID()))
+        await queue.enqueue(.init(command: .stop, queuedAt: now))
+        let result = await queue.drain(client: Fixtures.client(transport), now: now)
+        #expect(transport.requests(matching: "POST /api/v1/time/timer/stop").isEmpty)
+        #expect(result.delivered == 0 && result.remaining == 2)
+    }
+
     @Test func expectedSegmentSurvivesPersistence() throws {
         let action = QueuedTimerAction(command: .stop, expectedSegmentId: segment22)
         let data = try JSONCoding.makeEncoder().encode(action)

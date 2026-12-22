@@ -70,19 +70,23 @@ public struct TodayDisplay: Equatable, Sendable {
         guard !pending.isEmpty else { return self }
         var result = self
         result.pendingActions = pending.count
+        // Live totals already contain the running segment up to the load; a queued stop only adds what came after.
+        var countedUntil = source == .live && isRunning ? updatedAt : nil
         for action in pending {
             switch action.command {
             case .start(let kind):
                 result.isRunning = true
                 result.kind = kind
                 result.startedAt = action.queuedAt
+                countedUntil = nil
             case .resume(let target):
                 result.isRunning = true
                 result.kind = target.kind
                 result.startedAt = action.queuedAt
+                countedUntil = nil
             case .stop:
                 if result.isRunning, let start = result.startedAt {
-                    result.doneSeconds += LiveActivityTarget.wholeSeconds(action.queuedAt.timeIntervalSince(start))
+                    result.doneSeconds += LiveActivityTarget.wholeSeconds(action.queuedAt.timeIntervalSince(countedUntil ?? start))
                 }
                 result.isRunning = false
                 result.startedAt = nil

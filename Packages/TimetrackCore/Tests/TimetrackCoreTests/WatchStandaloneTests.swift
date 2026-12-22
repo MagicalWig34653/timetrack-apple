@@ -96,6 +96,18 @@ private func tempQueueURL() -> URL {
         #expect(!stopped.isRunning && stopped.doneSeconds == 3600 + 300 && stopped.pendingActions == 2)
     }
 
+    @Test func queuedStopDoesNotCountTheAlreadyEvaluatedRunningTimeTwice() {
+        // Live data loaded 60 s ago: the 3600 s already contain the running segment up to then.
+        var base = TodayDisplay(source: .live, isRunning: true, startedAt: now.addingTimeInterval(-600), doneSeconds: 3600, updatedAt: now.addingTimeInterval(-60))
+        let stop = QueuedTimerAction(command: .stop, queuedAt: now)
+        #expect(base.applying([stop]).doneSeconds == 3600 + 60)
+        // A segment started while offline is not part of the loaded total and counts in full.
+        base.isRunning = false
+        base.startedAt = nil
+        let started = QueuedTimerAction(command: .start(.work), queuedAt: now)
+        #expect(base.applying([started, QueuedTimerAction(command: .stop, queuedAt: now.addingTimeInterval(300))]).doneSeconds == 3600 + 300)
+    }
+
     @Test func snapshotRoundTripFromDisplayKeepsContent() {
         let zone = TimeZone(identifier: "Europe/Berlin")!
         let display = TodayDisplay.cached(snapshot(), now: now)

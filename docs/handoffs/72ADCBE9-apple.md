@@ -12,7 +12,7 @@
 
 **Mac angesehen:** „Heute“ ohne sichtbares Fenster gerendert (Wegwerf-Build, ohne Seitenleiste).
 
-**TestFlight:** 0.1.0 (68) aus `5d63e14` archiviert, Upload wartet auf die Bildsichtung (`upload-tor.py`).
+**TestFlight:** 0.1.0 (68, `5d63e14`, iOS) über das Upload-Tor hochgeladen (23.12., 20:39), VALID (Build-ID `51a7dd57-55dc-4e4d-b276-ad90abe21442`), interne Gruppe „Ich“ `IN_BETA_TESTING`, Exportkonformität beantwortet (`usesNonExemptEncryption` false), extern `READY_FOR_BETA_SUBMISSION` (nicht zugewiesen), „Was testen“ de-DE gesetzt und per `asc` gegengelesen.
 
 **Ungeprüft:** echtes Gerät.
 

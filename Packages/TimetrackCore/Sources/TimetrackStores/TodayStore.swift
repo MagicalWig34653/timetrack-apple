@@ -7,10 +7,23 @@ import TimetrackCore
 @MainActor
 @Observable
 public final class TodayStore {
-    public private(set) var running: Segment?
     public private(set) var day: DayEvaluation?
     public private(set) var account: TimeAccount?
-    public private(set) var segments: [Segment] = []
+    /// What the screens show: the loaded state with every own start/stop that has not arrived at the server yet on top of it.
+    public var running: Segment? { shown.running }
+    public var segments: [Segment] { shown.segments }
+    private var shown: (running: Segment?, segments: [Segment]) {
+        PendingTimer.applying(unconfirmed, running: liveRunning, segments: liveSegments)
+    }
+    /// The state as the server last reported it.
+    private var liveRunning: Segment?
+    private var liveSegments: [Segment] = []
+    /// Pressed actions whose request is still under way (shown at once, a dead network can take a while to fail).
+    private var inFlight: [QueuedTimerAction] = []
+    /// Own presses run one after another, in the order they were made.
+    private var lastPress: Task<Void, Never>?
+    private var unconfirmed: [QueuedTimerAction] { pending + inFlight.filter { action in !pending.contains { $0.id == action.id } } }
+    public var isAwaitingDelivery: Bool { !unconfirmed.isEmpty }
     /// H3: context for the "Jetzt" sheet and the top of "Heute". Both are optional extras: a failed read leaves them as they were.
     /// Planned end of today (plan day), and the account's places by id (names for the running entry).
     public private(set) var plannedEnd: Date?
@@ -81,8 +94,35 @@ public final class TodayStore {
     }
 
     private func refreshPending(_ queue: TimerActionQueue) async {
-        pending = await queue.pending
-        attention = await queue.needsAttention
+        commit(await queueState())
+    }
+
+    private func queueState() async -> (pending: [QueuedTimerAction], attention: [QueuedTimerAction])? {
+        guard let queue else { return nil }
+        return (await queue.pending, await queue.needsAttention)
+    }
+
+    private func commit(_ state: (pending: [QueuedTimerAction], attention: [QueuedTimerAction])?) {
+        guard let state else { return }
+        pending = state.pending
+        attention = state.attention
+    }
+
+    /// One press: shown at once, executed after the presses before it.
+    private func press(_ action: QueuedTimerAction, _ body: @escaping @MainActor () async -> Void) async {
+        inFlight.append(action)
+        changed()
+        let previous = lastPress
+        let task = Task { @MainActor in
+            await previous?.value
+            actionEpoch += 1
+            await body()
+            actionEpoch += 1
+            inFlight.removeAll { $0.id == action.id }
+            changed()
+        }
+        lastPress = task
+        await task.value
     }
 
     /// X2: the user dismissed a delayed continue that could not be delivered (or started a new entry instead).
@@ -104,15 +144,20 @@ public final class TodayStore {
     /// What a compact screen shows right now: live data, else queued actions on top of the cache.
     public var display: TodayDisplay {
         let base = hasLoadedLive
-            ? TodayDisplay.live(running: running, day: day, account: account, segments: segments, updatedAt: lastLoaded)
+            ? TodayDisplay.live(running: liveRunning, day: day, account: account, segments: liveSegments, updatedAt: lastLoaded)
             : TodayDisplay.cached(cachedSnapshot)
-        return base.applying(pending)
+        var result = base.applying(unconfirmed)
+        result.pendingActions = pending.count
+        return result
     }
 
     /// H3: live outlook of the day (worked incl. the running entry, remaining, expected end, break status) at `now`.
     public func outlook(now: Date = .now) -> DayOutlook {
-        DayOutlook(now: now, running: running, segments: segments, doneAtLoad: (day?.evaluatedWorkSeconds ?? 0) + (day?.creditSeconds ?? 0),
-                   loadedAt: lastLoaded, targetSeconds: day?.targetSeconds ?? 0, plannedEnd: plannedEnd)
+        let running = running
+        // Never loaded (offline since launch): a waiting start still counts from its press.
+        return DayOutlook(now: now, running: running, segments: segments,
+                          doneAtLoad: isAwaitingDelivery ? display.doneSeconds : (day?.evaluatedWorkSeconds ?? 0) + (day?.creditSeconds ?? 0),
+                          loadedAt: lastLoaded ?? running?.startedAt, targetSeconds: day?.targetSeconds ?? 0, plannedEnd: plannedEnd)
     }
 
     /// H3: the place of the running entry by name, when the entry has one and the account's places are known.
@@ -121,7 +166,6 @@ public final class TodayStore {
     /// UX3: delivery state for the status line (nothing when all is well).
     public var syncStatus: SyncStatus { SyncStatus(pending: pending.count, networkError: error?.isNetworkError == true) }
 
-    public var isAwaitingDelivery: Bool { !pending.isEmpty }
     public var timeZone: TimeZone { calendar.timeZone }
     public var todayLabel: LocalDay { calendar.day(for: .now) }
 
@@ -138,7 +182,9 @@ public final class TodayStore {
                 async let timer = client.currentTimer()
                 async let evaluation = client.getDay(today)
                 let (timerValue, dayValue) = try await (timer, evaluation)
+                let queued = await queueState()
                 guard epoch == actionEpoch, generation == loadGeneration else { return }
+                commit(queued)
                 apply(running: timerValue, day: dayValue, account: account)
                 // Timer and day are on screen now; the balance follows without delaying them.
                 error = nil
@@ -153,7 +199,9 @@ public final class TodayStore {
                 async let evaluation = client.getDay(today)
                 async let balance = client.getTimeAccount(asOf: today)
                 let (timerValue, dayValue, accountValue) = try await (timer, evaluation, balance)
+                let queued = await queueState()
                 guard epoch == actionEpoch, generation == loadGeneration else { return }
+                commit(queued)
                 apply(running: timerValue, day: dayValue, account: accountValue)
             }
             error = nil
@@ -162,12 +210,13 @@ public final class TodayStore {
             changed()
         } catch let failure as TimetrackError {
             if failure != .cancelled, generation == loadGeneration { error = failure }
+            await showQueuedElsewhere()
             return
         } catch {
             if generation == loadGeneration { self.error = .cancelled }
             return
         }
-        await drainQueue(reload: deferAccount)
+        await drainQueue()
         await loadContext(day: today)
     }
 
@@ -178,13 +227,20 @@ public final class TodayStore {
         let epoch = actionEpoch
         let generation = loadGeneration
         let latest: Segment?
-        do { latest = try await client.currentTimer() } catch { return } // an unreachable server changes nothing
+        do { latest = try await client.currentTimer() } catch { return await showQueuedElsewhere() } // the server state stays as it was
         guard epoch == actionEpoch, generation == loadGeneration, !isLoading else { return }
-        // A queued (not yet delivered) action is shown on top of the live state; it must not be wiped by a stale read.
-        guard pending.isEmpty else { return }
-        if !hasLoadedLive || latest?.id != running?.id || latest?.version != running?.version || latest?.endedAt != running?.endedAt {
+        // A queued (not yet delivered) action is shown on top of the live state; the server answers, so it is sent now.
+        guard pending.isEmpty else { return await drainQueue() }
+        if !hasLoadedLive || latest?.id != liveRunning?.id || latest?.version != liveRunning?.version || latest?.endedAt != liveRunning?.endedAt {
             await load(deferAccount: true)
         }
+    }
+
+    /// Presses queued outside this store (notification button, widget in this process) show without network, too.
+    private func showQueuedElsewhere() async {
+        guard let state = await queueState(), state.pending.count > pending.count else { return }
+        commit(state)
+        changed()
     }
 
     /// U3: "Wechseln": ends the timer that runs and starts `kind` instead.
@@ -198,7 +254,7 @@ public final class TodayStore {
     /// U3: after a 409 `timer_already_running` the server state is read; true when a timer really runs (no error is shown then).
     private func resolveAlreadyRunning(requested: SegmentKind?) async -> Bool {
         await load(deferAccount: true)
-        guard let running else { return false }
+        guard let running = liveRunning else { return false }
         if let requested, requested != running.kind { conflict = TimerConflict(running: running, requested: requested) }
         return true
     }
@@ -232,18 +288,30 @@ public final class TodayStore {
     }
 
     private func apply(running timerValue: Segment?, day dayValue: DayEvaluation, account accountValue: TimeAccount?) {
-        running = timerValue
+        liveRunning = timerValue
         day = dayValue
         account = accountValue
-        segments = (dayValue.segments ?? []).filter { !$0.voided }.sorted { $0.startedAt < $1.startedAt }
+        liveSegments = (dayValue.segments ?? []).filter { !$0.voided }.sorted { $0.startedAt < $1.startedAt }
     }
 
     /// Sends queued actions (after a successful load, i.e. the server is reachable). Reloads once when something was delivered.
-    public func drainQueue(reload: Bool = true) async {
+    public func drainQueue() async {
         guard let queue, await queue.count > 0 else { return }
+        let sent = await queue.pending
         actionEpoch += 1
         let result = await queue.drain(client: client, accountId: accountId)
         actionEpoch += 1
+        // The screen keeps showing the sent actions until the server state is read again.
+        if result.delivered > 0 || result.needsAttention > 0 {
+            let loadedBefore = lastLoaded
+            await load(deferAccount: true)
+            if lastLoaded == loadedBefore {
+                // Not readable right now: keep what was delivered, the screen must not jump back.
+                let waiting = Set((await queue.pending + queue.needsAttention).map(\.id))
+                (liveRunning, liveSegments) = PendingTimer.applying(sent.filter { !waiting.contains($0.id) },
+                                                                    running: liveRunning, segments: liveSegments)
+            }
+        }
         await refreshPending(queue)
         changed()
         if result.needsAttention > 0, let refused = attention.last?.attention {
@@ -254,12 +322,7 @@ public final class TodayStore {
         } else if result.correctionFailed > 0 {
             // AUD3: the entry is booked, but with the time of delivery; the user should know and can correct it.
             error = .api(status: 409, code: "backdate_refused", message: "Die Uhrzeit konnte nicht auf den Zeitpunkt des Tastendrucks zurückgesetzt werden")
-        }
-        if result.delivered > 0 || result.needsAttention > 0, reload {
-            let surfaced = error
-            await load(deferAccount: true)
-            if result.needsAttention > 0 || result.correctionFailed > 0, error == nil { error = surfaced }
-        } else if result.unauthorized {
+        } else if result.unauthorized, result.delivered == 0 {
             error = .api(status: 401, code: APIErrorCode.unauthorized.rawValue, message: "Unauthorized")
         }
     }
@@ -271,27 +334,35 @@ public final class TodayStore {
     /// Starts and returns the id of the segment THIS call created; nil when it was queued, refused, or another timer already ran.
     @discardableResult
     private func startCreating(kind: SegmentKind) async -> UUID? {
-        var created: UUID?
+        // A second press while the first one still waits books nothing.
+        if isAwaitingDelivery, running != nil { return nil }
+        let created = Created()
         conflict = nil
-        actionEpoch += 1
-        defer { actionEpoch += 1 }
         let eventId = UUID()
         let client = client
         if let queue {
-            await performQueued(.init(id: eventId, command: .start(kind), queuedAt: .now), queue: queue, success: .timerStarted) {
-                let segment = try await client.startTimer(clientEventId: eventId, kind: kind)
-                self.running = segment
-                created = segment.id
+            let action = QueuedTimerAction(id: eventId, command: .start(kind), queuedAt: .now)
+            await press(action) {
+                await self.performQueued(action, queue: queue, success: .timerStarted) {
+                    let segment = try await client.startTimer(clientEventId: eventId, kind: kind)
+                    self.liveRunning = segment
+                    created.id = segment.id
+                }
             }
-            return created
+            return created.id
         }
+        actionEpoch += 1
+        defer { actionEpoch += 1 }
         await perform(success: .timerStarted, requested: kind) {
             let segment = try await retryOnNetworkError { try await client.startTimer(clientEventId: eventId, kind: kind) }
-            self.running = segment
-            created = segment.id
+            self.liveRunning = segment
+            created.id = segment.id
         }
-        return created
+        return created.id
     }
+
+    /// Carries the id out of the queued press.
+    @MainActor private final class Created { var id: UUID? }
 
     /// H4: what "Fortführen" did, for an honest message ("Eintrag wieder geöffnet" / "Neuer Eintrag ab jetzt, die Lücke bleibt Pause" / "wird gesendet").
     public enum ContinueNotice: Sendable, Equatable { case reopened, startedNew, queued }
@@ -300,8 +371,8 @@ public final class TodayStore {
 
     /// H4: the most recent finished entry of today that can be continued (nothing runs, nothing waits in the queue, kind is startable).
     public var continuableSegment: Segment? {
-        guard running == nil, !pending.contains(where: { if case .stop = $0.command { false } else { true } }) else { return nil }
-        return TimerCommand.continuable(in: segments)
+        guard liveRunning == nil, inFlight.isEmpty, !pending.contains(where: { if case .stop = $0.command { false } else { true } }) else { return nil }
+        return TimerCommand.continuable(in: liveSegments)
     }
 
     /// H5: what every platform shows for "Fortführen" (kind, end of the entry, gap). Nil when nothing can be continued.
@@ -322,55 +393,64 @@ public final class TodayStore {
     @discardableResult
     public func continueLast(startNew: Bool = false) async -> Bool {
         guard let segment = continuableSegment else { return false }
-        actionEpoch += 1
-        defer { actionEpoch += 1 }
         continueNotice = nil
         let target = QueuedTimerAction.ContinueTarget(segment)
         let eventId = UUID()
         let client = client
-        let attempt: () async throws -> Void = {
+        let attempt: @MainActor () async throws -> Void = {
             let result = try await TimerActionQueue.resume(target, client: client, clientEventId: eventId, startNewOnly: startNew)
-            self.running = result.segment
+            self.liveRunning = result.segment
             self.continueNotice = result.mode == .reopened ? .reopened : .startedNew
         }
         if let queue {
-            await performQueued(.init(id: eventId, command: startNew ? .start(target.kind) : .resume(target), queuedAt: .now, placeId: startNew ? target.placeId : nil), queue: queue, success: .timerStarted, attempt)
+            let action = QueuedTimerAction(id: eventId, command: startNew ? .start(target.kind) : .resume(target), queuedAt: .now,
+                                           placeId: startNew ? target.placeId : nil)
+            await press(action) { await self.performQueued(action, queue: queue, success: .timerStarted, attempt) }
             if pending.contains(where: { $0.id == eventId }) { continueNotice = .queued }
             return running != nil || continueNotice == .queued
         }
+        actionEpoch += 1
+        defer { actionEpoch += 1 }
         await perform(success: .timerStarted, requested: target.kind) {
             let result = try await retryOnNetworkError { try await TimerActionQueue.resume(target, client: client, clientEventId: eventId, startNewOnly: startNew) }
-            self.running = result.segment
+            self.liveRunning = result.segment
             self.continueNotice = result.mode == .reopened ? .reopened : .startedNew
         }
         return running != nil
     }
 
     public func stop() async {
-        actionEpoch += 1
-        defer { actionEpoch += 1 }
+        // A second press while the first one still waits books nothing.
+        if isAwaitingDelivery, running == nil { return }
         let eventId = UUID()
         let client = client
         if let queue {
-            // Bind the stop to the running segment unless a start waits in the queue (its segment id is not known yet).
-            let startQueued = pending.contains { if case .stop = $0.command { false } else { true } }
-            let action = QueuedTimerAction(id: eventId, command: .stop, queuedAt: .now, expectedSegmentId: startQueued ? nil : running?.id)
-            await performQueued(action, queue: queue, success: .timerStopped) {
-                _ = try await client.stopTimer(clientEventId: eventId)
-                self.running = nil
+            let pressedAt = Date.now
+            await press(.init(id: eventId, command: .stop, queuedAt: pressedAt)) {
+                // Bind the stop to the running segment unless a start waits in the queue (its segment id is not known yet).
+                let startQueued = self.pending.contains { if case .stop = $0.command { false } else { true } }
+                let action = QueuedTimerAction(id: eventId, command: .stop, queuedAt: pressedAt,
+                                               expectedSegmentId: startQueued ? nil : self.liveRunning?.id)
+                await self.performQueued(action, queue: queue, success: .timerStopped) {
+                    _ = try await client.stopTimer(clientEventId: eventId)
+                    self.liveRunning = nil
+                }
             }
             return
         }
+        actionEpoch += 1
+        defer { actionEpoch += 1 }
         await perform(success: .timerStopped) {
             _ = try await retryOnNetworkError { try await client.stopTimer(clientEventId: eventId) }
-            self.running = nil
+            self.liveRunning = nil
         }
     }
 
     /// H2: corrects the running segment (start time, kind, note) from the "Jetzt" sheet. Needs the server; returns true on success.
     @discardableResult
     public func correctRunning(_ correction: SegmentCorrection) async -> Bool {
-        guard let segment = running else { return false }
+        // A waiting entry has no server id yet; it can be corrected after delivery.
+        guard !isAwaitingDelivery, let segment = liveRunning else { return false }
         actionEpoch += 1
         defer { actionEpoch += 1 }
         let client = client
@@ -399,12 +479,12 @@ public final class TodayStore {
     /// If the correction is refused (e.g. an overlap) the timer keeps running from now and the error is shown.
     public func start(kind: SegmentKind, since: Date, now: Date = .now) async {
         // Review finding 7: only the segment this call created is moved, never a timer that was started elsewhere meanwhile.
-        guard let created = await startCreating(kind: kind), running?.id == created, since < now.addingTimeInterval(-60) else { return }
+        guard let created = await startCreating(kind: kind), liveRunning?.id == created, since < now.addingTimeInterval(-60) else { return }
         await correctRunning(SegmentCorrection(startedAt: since, reason: "Korrektur im laufenden Eintrag"))
     }
 
     /// One attempt; unreachable server (transport error, 5xx, 429) stores the action with the same event id instead of failing.
-    private func performQueued(_ action: QueuedTimerAction, queue: TimerActionQueue, success: StoreOutcome, _ attempt: () async throws -> Void) async {
+    private func performQueued(_ action: QueuedTimerAction, queue: TimerActionQueue, success: StoreOutcome, _ attempt: @MainActor () async throws -> Void) async {
         // Earlier queued actions go first, otherwise the order of the user's presses would be lost.
         if await queue.count > 0 {
             await enqueue(action, queue: queue, success: success)

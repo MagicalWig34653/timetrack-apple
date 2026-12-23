@@ -17,6 +17,8 @@ struct TimetrackMacApp: App {
         let passkeys = PlatformPasskeyAuthenticator { NSApplication.shared.keyWindow ?? NSApplication.shared.windows.first ?? NSWindow() }
         let auth = AuthService(secrets: KeychainSecretStore(), transport: URLSessionTransport(), passkeys: passkeys)
         let model = AppModel(auth: auth)
+        // Start/stop without network is stored and sent later, the same file the notification buttons use.
+        model.actionQueue = MacTimerActions.queue
         model.onOutcome = { TTHaptics.handle($0) } // trackpad feedback for explicit actions only
         MacNotifications.install() // M2: answers to "Timer beenden?" / "Timer starten?"
         PushBridge.shared.attach(model) // P14c

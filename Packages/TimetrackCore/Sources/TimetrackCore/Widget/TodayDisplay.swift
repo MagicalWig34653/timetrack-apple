@@ -75,11 +75,13 @@ public struct TodayDisplay: Equatable, Sendable {
         for action in pending {
             switch action.command {
             case .start(let kind):
+                guard !result.isRunning else { continue } // the server refuses a second timer
                 result.isRunning = true
                 result.kind = kind
                 result.startedAt = action.queuedAt
                 countedUntil = nil
             case .resume(let target):
+                guard !result.isRunning else { continue } // the server refuses a second timer
                 result.isRunning = true
                 result.kind = target.kind
                 result.startedAt = action.queuedAt

@@ -221,6 +221,7 @@
 		840FBEA7782724833B2A4CA6 /* VacationReminderCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB885EFB0928A0E36310FA4 /* VacationReminderCenter.swift */; };
 		8432FA5A052BEE3AFC02F157 /* SG1.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0A14170B8F3AACBD008A91F5 /* SG1.xcstrings */; };
 		84A92D323190F9DF91BA8586 /* PushSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B154C3255C3D1530359998F8 /* PushSupport.swift */; };
+		859114743F836D09E590EEEE /* OfflineStartStopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB87D1C2D88CEFC698AE1386 /* OfflineStartStopTests.swift */; };
 		8611EE85B32D8607C5746B60 /* StatisticsCharts.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD86C35AD4525A263C1DD60D /* StatisticsCharts.swift */; };
 		8656DBB1DB476691EBE8FD5F /* TimetrackProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDA43B48ADCC8D04C080669D /* TimetrackProvider.swift */; };
 		87448175BE4156B41F44A9D5 /* WeekSwipeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF04B7C34525D7FE5BD508C6 /* WeekSwipeTests.swift */; };
@@ -646,6 +647,7 @@
 		B8D7F38D8D61DEC777E6B0A8 /* UX3Support.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UX3Support.swift; sourceTree = "<group>"; };
 		B971A56FC5DF66A6FD49DDCC /* TimetrackMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TimetrackMac.entitlements; sourceTree = "<group>"; };
 		B9FD72ECC0D1BDFB75745274 /* ComplicationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComplicationView.swift; sourceTree = "<group>"; };
+		BB87D1C2D88CEFC698AE1386 /* OfflineStartStopTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineStartStopTests.swift; sourceTree = "<group>"; };
 		BD67BBAE32A0A28F5605E935 /* AD1.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = AD1.xcstrings; sourceTree = "<group>"; };
 		BD733A09D977D0687741719F /* TimeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeView.swift; sourceTree = "<group>"; };
 		BD7B29F2240005F50DA9A037 /* PlanningAreaTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanningAreaTests.swift; sourceTree = "<group>"; };
@@ -902,6 +904,7 @@
 				74D02F91CC48E6CDC6BD657B /* NowBarExtremeTypeTests.swift */,
 				A6F6ED87EE6346157550ADA8 /* NowBarLargeTypeTests.swift */,
 				512629B01D497703C711B949 /* NowBarTests.swift */,
+				BB87D1C2D88CEFC698AE1386 /* OfflineStartStopTests.swift */,
 				1C85D0F00399C0BAA67E41FF /* OverworkNotificationTests.swift */,
 				E25AD9CBF464F355D4539401 /* ParityFlowTests.swift */,
 				E1D68F749C0246A342C19582 /* PlanBlocksTests.swift */,
@@ -1906,6 +1909,7 @@
 				920DC368151508E1344856D7 /* NowBarExtremeTypeTests.swift in Sources */,
 				AC3E143F3D070F28237F67E8 /* NowBarLargeTypeTests.swift in Sources */,
 				79C2B9294AD3048F5681AD87 /* NowBarTests.swift in Sources */,
+				859114743F836D09E590EEEE /* OfflineStartStopTests.swift in Sources */,
 				0054AF515788D3EBFC3C65C8 /* OverworkNotificationTests.swift in Sources */,
 				9C1B09942FF017E11CBCD284 /* ParityFlowTests.swift in Sources */,
 				1FD680FED8E7D9F451C096F1 /* PlanBlocksTests.swift in Sources */,

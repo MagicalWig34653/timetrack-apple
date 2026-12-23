@@ -3,7 +3,8 @@
 
 usage: latency-proxy.py <listen-port> <backend-port> <delay-ms> [outage-file]
 Ports must be >= 19800 and never 18080. While <outage-file> exists every request answers 503 after the delay, which the
-app sees like an unreachable server (used for the offline-queue screenshots). Loopback only, no logging of headers or bodies.
+app sees like an unreachable server (used for the offline-queue screenshots); if the file contains "drop" the
+connection is closed without any answer instead. Loopback only, no logging of headers or bodies.
 """
 import http.server, os, socketserver, sys, time, urllib.request, urllib.error
 
@@ -19,6 +20,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(length) if length else None
         if outage and os.path.exists(outage):
+            if open(outage).read().strip() == "drop":  # no answer at all, like a device without network
+                self.close_connection = True; return
             self.send_response(503); self.send_header("Content-Length", "0"); self.end_headers(); return
         request = urllib.request.Request(f"http://127.0.0.1:{backend}{self.path}", data=body, method=self.command,
                                          headers={k: v for k, v in self.headers.items() if k.lower() not in ("host", "connection")})

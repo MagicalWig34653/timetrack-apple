@@ -130,12 +130,15 @@ private struct WidgetSyncModifier: ViewModifier {
         case .signedOut, .recoveryRestricted:
             await WidgetPublisher.clear()
         case .signedIn:
-            guard let today = model.today, today.lastLoaded != nil else { return }
+            guard let today = model.today, today.lastLoaded != nil || today.isAwaitingDelivery else { return }
             let zone = model.dayCalendar.timeZone
             let appearance = model.appearance.local
-            var snapshot = WidgetSnapshot.make(running: today.running, day: today.day, account: today.account, segments: today.segments, zone: zone,
-                                               accentHex: AppearanceKeys.effectiveHex(appearance), colorScheme: appearance.scheme,
-                                               evaluatedAt: today.lastLoaded)
+            // While a start/stop still waits, the day total comes from the same rule the watch uses (`TodayDisplay.applying`).
+            var snapshot = today.isAwaitingDelivery
+                ? WidgetSnapshot.make(display: today.display, zone: zone, accentHex: AppearanceKeys.effectiveHex(appearance), colorScheme: appearance.scheme)
+                : WidgetSnapshot.make(running: today.running, day: today.day, account: today.account, segments: today.segments, zone: zone,
+                                      accentHex: AppearanceKeys.effectiveHex(appearance), colorScheme: appearance.scheme,
+                                      evaluatedAt: today.lastLoaded)
             if let client = model.apiClient { await WidgetPublisher.attachPlan(to: &snapshot, client: client, day: snapshot.day, zone: zone) }
             await WidgetPublisher.publish(snapshot)
         case .restoring, .offline:

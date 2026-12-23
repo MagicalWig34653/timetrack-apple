@@ -6,7 +6,7 @@ import UIKit
 /// them to drive the in-app accent colour (hex values are documented in docs/ICONS.md and generated
 /// from `scripts/icons/build_icons.py`, keep the three in sync).
 struct AppIconChoice: Identifiable, Equatable {
-    /// Name of the alternate icon bundle; nil is the primary icon (Blau).
+    /// Name of the alternate icon bundle; nil is the primary icon (clock dial with a T).
     let iconName: String?
     /// Name of the preview image set in `IconPreviews.xcassets`.
     let previewAsset: String
@@ -28,7 +28,7 @@ struct AppIconChoice: Identifiable, Equatable {
     static let classic = "Klassik"
 
     static let accents: [AppIconChoice] = [
-        AppIconChoice(iconName: nil, previewAsset: "IconPreview-blue", title: "Blau", group: Self.classic, background: nil, strongHex: 0x2563EB, lightHex: 0x5E93FC),
+        AppIconChoice(iconName: nil, previewAsset: "IconPreview-primary", title: "Standard", group: Self.classic, background: nil, strongHex: 0xF5C518, lightHex: 0xF5C518),
         AppIconChoice(iconName: "TimetrackTeal", previewAsset: "IconPreview-teal", title: "Türkis", group: Self.classic, background: nil, strongHex: 0x0EA5A4, lightHex: 0x61CDCB),
         AppIconChoice(iconName: "TimetrackViolet", previewAsset: "IconPreview-violet", title: "Violett", group: Self.classic, background: nil, strongHex: 0x7C3AED, lightHex: 0x9D79FE),
         AppIconChoice(iconName: "TimetrackGreen", previewAsset: "IconPreview-green", title: "Grün", group: Self.classic, background: nil, strongHex: 0x16A34A, lightHex: 0x60CA79),

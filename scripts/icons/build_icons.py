@@ -5,7 +5,8 @@ preview assets (Sources/iOS/IconPreviews.xcassets) and a contact sheet (Icons/pr
 Usage: python3 scripts/icons/build_icons.py   (previews/contact sheet need Icon Composer's ictool; the
 contact sheet additionally needs Pillow and is skipped when it is missing)
 
-Design: dark navy surface (document gradient fill), a closed ring with a vertical accent gradient
+The primary icon is the clock dial with a T (build_primary). The accent alternates keep the ring design:
+dark navy surface (document gradient fill), a closed ring with a vertical accent gradient
 (lighter at the top, stronger at the bottom) and two white rounded hands (an "L": 12 and 3 o'clock).
 The accent list below is the single source of truth (also documented in docs/ICONS.md).
 """
@@ -20,9 +21,16 @@ OUT = ROOT / "Icons"
 PREVIEWS = ROOT / "Sources" / "iOS" / "IconPreviews.xcassets"
 ICTOOL = Path("/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool")
 
+# Primary icon: a clock dial whose hands form a T, the long hand ends in "now" (yellow dot).
+PRIMARY = ("primary", "TimetrackPrimary", "Standard", "#F5C518")
+DIAL_COLOURS = {  # appearance: surface, ink, minor ticks, dot
+    None: ("#F5F4F0", "#1D1D1F", "#CFCCC3", "#F5C518"),
+    "dark": ("#19191B", "#E9E7E1", "#45443F", "#F5C518"),
+    "tinted": ("#161616", "#EDEDED", "#5C5C5C", "#8A8A8A"),
+}
+
 # name, bundle, German label, strong accent (hex). The lighter tone is derived in OKLCH.
 ACCENTS = [
-    ("blue", "TimetrackPrimary", "Blau", "#2563EB"),
     ("teal", "TimetrackTeal", "Türkis", "#0EA5A4"),
     ("violet", "TimetrackViolet", "Violett", "#7C3AED"),
     ("green", "TimetrackGreen", "Grün", "#16A34A"),
@@ -139,6 +147,41 @@ def build(bundle_name, strong, light_surface=False):
     print("wrote", bundle.relative_to(ROOT))
     return top
 
+def dial_layers(ink, minor, dot):
+    ticks = "".join(
+        f'<path transform="rotate({k * 30} 512 512)" d="M512 128V{218 if k % 3 == 0 else 178}" '
+        f'stroke="{ink if k % 3 == 0 else minor}" stroke-width="{46 if k % 3 == 0 else 30}" stroke-linecap="round"/>'
+        for k in range(12) if k != 6)
+    hands = "".join(f'<path d="{d}" fill="none" stroke="{ink}" stroke-width="104" stroke-linecap="round"/>'
+                    for d in ("M330 404H694", "M512 404V800"))
+    now = f'<circle cx="512" cy="812" r="116" fill="{ink}"/><circle cx="512" cy="812" r="70" fill="{dot}"/>'
+    return {"dot": now, "t": hands, "ticks": ticks}  # front to back
+
+def build_primary():
+    bundle = OUT / f"{PRIMARY[1]}.icon"
+    if bundle.exists():
+        shutil.rmtree(bundle)
+    (bundle / "Assets").mkdir(parents=True)
+    for appearance, (_surface, ink, minor, dot) in DIAL_COLOURS.items():
+        for name, body in dial_layers(ink, minor, dot).items():
+            suffix = f"-{appearance}" if appearance else ""
+            (bundle / "Assets" / f"{name}{suffix}.svg").write_text(
+                f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">{body}</svg>\n')
+    spec = lambda appearance, value: {**({"appearance": appearance} if appearance else {}), "value": value}
+    doc = {
+        "fill-specializations": [spec(a, {"solid": srgb(c[0])}) for a, c in DIAL_COLOURS.items()],
+        "groups": [{
+            "layers": [{"name": n, "glass": False, "image-name-specializations": [
+                spec(a, f"{n}-{a}.svg" if a else f"{n}.svg") for a in DIAL_COLOURS]} for n in ("dot", "t", "ticks")],
+            "shadow": {"kind": "none", "opacity": 0.5},
+            "specular": False,
+            "translucency": {"enabled": False, "value": 0.5},
+        }],
+        "supported-platforms": {"circles": ["watchOS"], "squares": "shared"},
+    }
+    (bundle / "icon.json").write_text(json.dumps(doc, indent=2) + "\n")
+    print("wrote", bundle.relative_to(ROOT))
+
 def render(bundle, out, rendition="Default", size=1024):
     subprocess.run([str(ICTOOL), str(bundle), "--export-image", "--output-file", str(out), "--platform", "iOS",
                     "--rendition", rendition, "--width", str(size), "--height", str(size), "--scale", "1"],
@@ -167,9 +210,10 @@ def main():
   <rect width="1024" height="1024" fill="url(#s)"/>
 </svg>
 ''')
-    tones = {}
-    for slug, name, label, strong, light in variants:
-        tones[slug] = build(name, strong, light)
+    build_primary()
+    for _slug, name, _label, strong, light in variants:
+        build(name, strong, light)
+    variants.insert(0, (*PRIMARY, False))
     # IC1: motif x background variants (defined in motif_icons.py) share previews and contact sheet.
     import motif_icons
     motif_icons.main()

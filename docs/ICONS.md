@@ -1,5 +1,8 @@
 # App icons (A6b, redesigned in A6c)
 
+## Primary icon since 23.12.2026
+`TimetrackPrimary` is a clock dial whose hands form a T with a yellow "now" dot (`build_primary` in `scripts/icons/build_icons.py`). Flat: separate SVG layers with dark and tinted `image-name-specializations`, no glass, gloss or shadow. The design below now describes the accent alternates only (their generator has no blue primary any more).
+
 ## Design
 Dark navy surface (subtle top-to-bottom gradient `#1F2A4D` to `#0A0F22`), a thick **closed** ring with a vertical accent gradient (lighter at the top, stronger at the bottom) and two white rounded hands forming an "L" (12 and 3 o'clock). Reference look: user screenshot of an icon with an open ring; here the ring is closed.
 
@@ -14,7 +17,6 @@ The light tone is derived in OKLCH from the strong tone: lightness +0.13, chroma
 
 | Label | Bundle | Strong | Light |
 |---|---|---|---|
-| Blau (primary) | TimetrackPrimary | #2563EB | #5E93FC |
 | Türkis | TimetrackTeal | #0EA5A4 | #61CDCB |
 | Violett | TimetrackViolet | #7C3AED | #9D79FE |
 | Grün | TimetrackGreen | #16A34A | #60CA79 |

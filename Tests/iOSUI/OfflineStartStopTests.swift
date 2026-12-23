@@ -23,7 +23,6 @@ final class OfflineStartStopTests: XCTestCase {
 
     override func tearDown() {
         try? FileManager.default.removeItem(atPath: outage)
-        XCUIDevice.shared.appearance = .light
     }
 
     private func el(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
@@ -37,16 +36,13 @@ final class OfflineStartStopTests: XCTestCase {
         XCTAssertTrue(condition(), message)
     }
 
+    /// Light or dark comes from the account's appearance setting of the seeded server; `TT_SHOT_SCHEME` only names the files.
     private func shot(_ name: String) {
-        for (appearance, scheme) in [(XCUIDevice.Appearance.light, "light"), (.dark, "dark")] {
-            XCUIDevice.shared.appearance = appearance
-            sleep(2)
-            let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            attachment.name = "\(name)-\(scheme)"
-            attachment.lifetime = .keepAlways
-            add(attachment)
-        }
-        XCUIDevice.shared.appearance = .light
+        sleep(1)
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "\(name)-\(ProcessInfo.processInfo.environment["TT_SHOT_SCHEME"] ?? "light")"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     private var isRunning: Bool { stop.exists && !start.exists }
@@ -67,6 +63,14 @@ final class OfflineStartStopTests: XCTestCase {
         start.tap()
         waitFor(isRunning, "start without network shows a running timer", timeout: 5)
         shot("3-offline-started")
+
+        if el("nowbar.open").exists { // the "Jetzt" sheet exists on compact width only
+            el("nowbar.open").tap()
+            XCTAssertTrue(el("nowsheet.pending").waitForExistence(timeout: 5), "a waiting entry cannot be corrected yet")
+            XCTAssertFalse(el("nowsheet.start_time").exists)
+            shot("5-offline-sheet")
+            el("nowsheet.done").tap()
+        }
 
         try FileManager.default.removeItem(atPath: outage)
         // The app asks the server regularly while it is open and sends what waits.

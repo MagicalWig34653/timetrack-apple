@@ -108,7 +108,9 @@ import Testing
 
     private func correction(_ transport: MockTransport) throws -> [String: String] {
         let patch = try #require(transport.requests(matching: "PATCH /api/v1/time/segments/22222222-2222-4222-8222-222222222222").first)
-        return try #require(JSONSerialization.jsonObject(with: #require(patch.httpBody)) as? [String: Any]).compactMapValues { $0 as? String }
+        let body = try #require(patch.httpBody)
+        let object = try JSONSerialization.jsonObject(with: body) as? [String: Any]
+        return (object ?? [:]).compactMapValues { $0 as? String }
     }
 
     /// The network returns a few seconds after the press: the clock must not jump back to the delivery time.

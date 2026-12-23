@@ -55,6 +55,8 @@ public final class CalendarStore {
     public private(set) var loadedRange: ClosedRange<LocalDay>?
     @ObservationIgnored private var holidayYears: Set<Int> = []
     @ObservationIgnored private var fetchedAt: [MonthKey: Date] = [:]
+    /// Days inside the loaded window whose evaluations could not be read; showing their month reads them again.
+    @ObservationIgnored private var unreadDays: Set<LocalDay> = []
     @ObservationIgnored private var snapshots: [MonthKey: (version: Int, snapshot: MonthSnapshot)] = [:]
     @ObservationIgnored private var prefetchTask: Task<Void, Never>?
     @ObservationIgnored private var detailTask: Task<Void, Never>?
@@ -163,7 +165,10 @@ public final class CalendarStore {
         let key = visibleKey
         if covers(key) {
             metrics.windowHits += 1
-            if let at = fetchedAt[key], Date.now.timeIntervalSince(at) > Self.revalidateAfter {
+            let grid = key.gridRange
+            if unreadDays.contains(where: { $0 >= grid.from && $0 <= grid.to }) {
+                try? await revalidate(key)
+            } else if let at = fetchedAt[key], Date.now.timeIntervalSince(at) > Self.revalidateAfter {
                 Task { [weak self] in try? await self?.revalidate(key) }
             }
         } else {
@@ -265,6 +270,7 @@ public final class CalendarStore {
             planDays = [:]
             evaluations = [:]
             fetchedAt = [:]
+            unreadDays = []
         }
         holidayYears.formUnion(fetched.years)
         holidays += fetched.holidays
@@ -277,6 +283,13 @@ public final class CalendarStore {
         if let loaded = fetched.evaluations { // a failed read keeps what is shown
             evaluations = evaluations.filter { !($0.key >= fetched.from && $0.key <= fetched.to) }
             for evaluation in loaded { evaluations[evaluation.date] = evaluation }
+            unreadDays = unreadDays.filter { !($0 >= fetched.from && $0 <= fetched.to) }
+        } else {
+            var day: LocalDay? = fetched.from
+            while let current = day, current <= fetched.to {
+                unreadDays.insert(current)
+                day = LocalDays.adding(1, to: current)
+            }
         }
         let union = loadedRange.flatMap { contiguous ? min($0.lowerBound, fetched.from)...max($0.upperBound, fetched.to) : nil } ?? fetched.from...fetched.to
         loadedRange = union

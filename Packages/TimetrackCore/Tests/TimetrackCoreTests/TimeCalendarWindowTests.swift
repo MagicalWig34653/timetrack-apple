@@ -122,6 +122,19 @@ import Testing
         #expect(store.evaluations["2026-10-16"] != nil)
     }
 
+    /// The first read of a month's day values fails: showing the month again reads them.
+    @Test func failedFirstEvaluationReadIsRetriedWhenTheMonthIsShownAgain() async {
+        let transport = MockTransport()
+        let store = store(transport)
+        transport.set("GET /api/v1/time/days", status: 503)
+        await store.load()
+        await store.waitForPrefetch()
+        #expect(store.evaluations["2026-10-16"] == nil)
+        transport.set("GET /api/v1/time/days", body: "[\(Fixtures.dayJSON)]")
+        await store.ensureWindow()
+        #expect(store.evaluations["2026-10-16"] != nil)
+    }
+
     @Test func swipingToAPrefetchedMonthNeedsNoRequestAndNoWait() async {
         let transport = MockTransport()
         let store = store(transport)

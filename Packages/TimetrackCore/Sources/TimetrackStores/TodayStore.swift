@@ -121,6 +121,7 @@ public final class TodayStore {
     /// UX3: delivery state for the status line (nothing when all is well).
     public var syncStatus: SyncStatus { SyncStatus(pending: pending.count, networkError: error?.isNetworkError == true) }
 
+    public var isAwaitingDelivery: Bool { !pending.isEmpty }
     public var timeZone: TimeZone { calendar.timeZone }
     public var todayLabel: LocalDay { calendar.day(for: .now) }
 

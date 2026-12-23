@@ -48,6 +48,10 @@ public struct QueuedTimerAction: Codable, Sendable, Equatable, Identifiable {
     /// `nil` = unknown (entries from before, or a stop queued behind a not yet delivered start).
     public var expectedSegmentId: UUID?
 
+    /// The press already missed the server once (no network). Such a delivery is moved back to `queuedAt` however soon it
+    /// succeeds, so the clock the user has been looking at does not jump.
+    public var missedDelivery: Bool?
+
     public struct Attention: Codable, Sendable, Equatable {
         public let status: Int
         public let code: String?
@@ -218,6 +222,10 @@ public actor TimerActionQueue {
                 }
             } catch let error as TimetrackError where error.isNetworkError || error == .cancelled {
                 result.offline = error.isNetworkError
+                if error.isNetworkError {
+                    for index in entries.indices { entries[index].missedDelivery = true }
+                    persist()
+                }
                 break
             } catch let error as TimetrackError where error.isUnauthorized {
                 result.unauthorized = true
@@ -276,11 +284,14 @@ public actor TimerActionQueue {
     /// server failure of the correction throws, so the entry stays and is retried (the action itself is idempotent over its id and
     /// returns the same segment). A correction the server refuses for good (4xx) no longer vanishes silently: it is reported.
     private func deliver(_ action: QueuedTimerAction, client: APIClient, now: Date) async throws -> Delivery {
-        let late = now.timeIntervalSince(action.queuedAt) > Self.backdateThreshold
+        let waited = action.missedDelivery == true
+        let late = waited || now.timeIntervalSince(action.queuedAt) > Self.backdateThreshold
+        // What the server's own time of delivery may differ from the press before it is corrected.
+        let tolerance = waited ? 1 : Self.backdateThreshold / 2
         switch action.command {
         case .start(let kind):
             let segment = try await client.startTimer(clientEventId: action.id, kind: kind, placeId: action.placeId)
-            if late, segment.startedAt > action.queuedAt.addingTimeInterval(Self.backdateThreshold / 2) {
+            if late, segment.startedAt > action.queuedAt.addingTimeInterval(tolerance) {
                 return try await backdate(client: client, segment: segment, SegmentCorrection(startedAt: action.queuedAt, reason: action.correctionReason ?? "Offline gestartet"))
             }
         case .resume(let target):
@@ -289,7 +300,7 @@ public actor TimerActionQueue {
             // Not atomic (the server has no "stop only segment X" yet), but it closes the window from minutes/hours to one round trip.
             if let expected = action.expectedSegmentId, let running = try await client.currentTimer(), running.id != expected { return .obsolete }
             let segment = try await client.stopTimer(clientEventId: action.id)
-            if late, let end = segment.endedAt, end > action.queuedAt.addingTimeInterval(Self.backdateThreshold / 2) {
+            if late, let end = segment.endedAt, end > action.queuedAt.addingTimeInterval(tolerance) {
                 return try await backdate(client: client, segment: segment, SegmentCorrection(endedAt: action.queuedAt, reason: action.correctionReason ?? "Offline gestoppt"))
             }
         }

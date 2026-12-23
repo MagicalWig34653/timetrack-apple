@@ -502,7 +502,9 @@ public final class TodayStore {
             await load(deferAccount: true)
         } catch let thrown as TimetrackError {
             if thrown.isNetworkError || (thrown.status ?? 0) >= 500 || thrown.status == 429 {
-                await enqueue(action, queue: queue, success: success)
+                var missed = action
+                missed.missedDelivery = true
+                await enqueue(missed, queue: queue, success: success)
             } else if thrown.knownCode == .timerAlreadyRunning, await resolveAlreadyRunning(requested: Self.requestedKind(of: action.command)) {
                 // U3: not a failure; the timer that runs is shown now.
             } else {

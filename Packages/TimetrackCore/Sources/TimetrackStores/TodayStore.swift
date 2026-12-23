@@ -22,6 +22,7 @@ public final class TodayStore {
     private var inFlight: [QueuedTimerAction] = []
     /// Own presses run one after another, in the order they were made.
     private var lastPress: Task<Void, Never>?
+    private var isDraining = false
     private var unconfirmed: [QueuedTimerAction] { pending + inFlight.filter { action in !pending.contains { $0.id == action.id } } }
     public var isAwaitingDelivery: Bool { !unconfirmed.isEmpty }
     /// H3: context for the "Jetzt" sheet and the top of "Heute". Both are optional extras: a failed read leaves them as they were.
@@ -296,7 +297,11 @@ public final class TodayStore {
 
     /// Sends queued actions (after a successful load, i.e. the server is reachable). Reloads once when something was delivered.
     public func drainQueue() async {
-        guard let queue, await queue.count > 0 else { return }
+        // One sender at a time: a second one would take delivered entries off the screen before the server state is read.
+        guard !isDraining, let queue else { return }
+        isDraining = true
+        defer { isDraining = false }
+        guard await queue.count > 0 else { return }
         let sent = await queue.pending
         actionEpoch += 1
         let result = await queue.drain(client: client, accountId: accountId)

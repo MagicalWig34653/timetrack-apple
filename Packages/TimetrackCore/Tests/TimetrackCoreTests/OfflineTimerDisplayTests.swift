@@ -99,4 +99,52 @@ import Testing
         #expect(await store.correctRunning(SegmentCorrection(kind: .travel, reason: "test")) == false)
         #expect(transport.requests.allSatisfy { $0.httpMethod != "PATCH" })
     }
+
+    private func segmentJSON(started: Date, ended: Date? = nil) -> String {
+        let iso = ISO8601DateFormatter()
+        let start = iso.string(from: started), end = ended.map { "\"\(iso.string(from: $0))\"" } ?? "null"
+        return #"{"id":"22222222-2222-4222-8222-222222222222","kind":"work","placeId":null,"startedAt":"\#(start)","endedAt":\#(end),"rawStartedAt":"\#(start)","rawEndedAt":\#(end),"source":"timer","note":null,"version":1,"voided":false,"needsReview":false,"revisions":0}"#
+    }
+
+    private func correction(_ transport: MockTransport) throws -> [String: String] {
+        let patch = try #require(transport.requests(matching: "PATCH /api/v1/time/segments/22222222-2222-4222-8222-222222222222").first)
+        return try #require(JSONSerialization.jsonObject(with: #require(patch.httpBody)) as? [String: Any]).compactMapValues { $0 as? String }
+    }
+
+    /// The network returns a few seconds after the press: the clock must not jump back to the delivery time.
+    @Test func startDeliveredSecondsLaterKeepsThePressedTime() async throws {
+        let (store, transport, queue) = await offlineStore(running: false)
+        await store.start()
+        let pressed = try #require(await queue.pending.first).queuedAt
+        #expect(store.running?.startedAt == pressed)
+        let delivered = segmentJSON(started: pressed.addingTimeInterval(18))
+        transport.set("POST /api/v1/time/timer/start", body: delivered)
+        transport.set("PATCH /api/v1/time/segments/22222222-2222-4222-8222-222222222222", body: segmentJSON(started: pressed))
+        _ = await queue.drain(client: Fixtures.client(transport), now: pressed.addingTimeInterval(18))
+        let sent = try #require(try correction(transport)["startedAt"])
+        let date = try #require(ISO8601DateFormatter.fractional.date(from: sent) ?? ISO8601DateFormatter().date(from: sent))
+        #expect(abs(date.timeIntervalSince(pressed)) < 1)
+    }
+
+    @Test func stopDeliveredSecondsLaterKeepsThePressedTime() async throws {
+        let (store, transport, queue) = await offlineStore(running: true)
+        await store.stop()
+        let pressed = try #require(await queue.pending.first).queuedAt
+        let started = pressed.addingTimeInterval(-3600)
+        transport.set("GET /api/v1/time/timer", body: Fixtures.segmentJSON)
+        transport.set("POST /api/v1/time/timer/stop", body: segmentJSON(started: started, ended: pressed.addingTimeInterval(18)))
+        transport.set("PATCH /api/v1/time/segments/22222222-2222-4222-8222-222222222222", body: segmentJSON(started: started, ended: pressed))
+        _ = await queue.drain(client: Fixtures.client(transport), now: pressed.addingTimeInterval(18))
+        let sent = try #require(try correction(transport)["endedAt"])
+        let date = try #require(ISO8601DateFormatter.fractional.date(from: sent) ?? ISO8601DateFormatter().date(from: sent))
+        #expect(abs(date.timeIntervalSince(pressed)) < 1)
+    }
+}
+
+private extension ISO8601DateFormatter {
+    static var fractional: ISO8601DateFormatter {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }
 }

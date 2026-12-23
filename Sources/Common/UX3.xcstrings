@@ -618,6 +618,17 @@
         }
       }
     },
+    "ux3.sheet.pending": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht gesendet. Ändern kannst du den Eintrag, sobald wieder Verbindung besteht."
+          }
+        }
+      }
+    },
     "ux3.sheet.reason": {
       "extractionState": "manual",
       "localizations": {

@@ -109,6 +109,12 @@ struct NowSheet: View {
                 .accessibilityIdentifier("nowsheet.stop")
             }
 
+            if store.isAwaitingDelivery {
+                // A waiting entry has no server id yet: nothing to correct until it was sent.
+                ux3("ux3.sheet.pending").font(TTFont.meta).foregroundStyle(TT.textSecondary)
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("nowsheet.pending")
+            } else {
             // Correct the start: the quick steps apply at once, the picker and the note are saved with one button.
             VStack(alignment: .leading, spacing: TT.Space.m) {
                 ux3("h3.start.title").font(TTFont.meta).foregroundStyle(TT.textSecondary)
@@ -138,6 +144,7 @@ struct NowSheet: View {
             .padding(TT.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(TT.glassFallback.opacity(0.35), in: .rect(cornerRadius: TT.Radius.card, style: .continuous))
+            }
         }
     }
 

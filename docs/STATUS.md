@@ -1,5 +1,7 @@
 # Stand der Apple-Apps – 17.10.2026
 
+**75488BA6 (24.12.2026):** Neues Standard-App-Symbol (Zifferblatt mit T; hell, dunkel, getönt), die wählbaren Symbole bleiben. **TestFlight 69 hochgeladen** (VALID, interne Gruppe, „Was testen“ gegengelesen, nichts eingereicht), **Gerät ungeprüft** (`docs/handoffs/75488BA6-apple.md`). `AppIconSwitchTests` lief nicht durch.
+
 **72ADCBE9 (23.12.2026):** Offline gedrücktes Start/Stopp erscheint sofort auf iPhone, iPad und Mac (vorher nur auf der Uhr); ein zweiter Druck legt nichts doppelt an. Build-Nummer 68. Simulator iPhone/iPad grün, Mac gerendert, **TestFlight 68 hochgeladen** (23.12. 20:39, VALID, interne Gruppe, „Was testen“ gegengelesen), **Gerät ungeprüft** (`docs/handoffs/72ADCBE9-apple.md`).
 **TestFlight Build 67 (14.12.2026, 5D392604, nach Abnahme):** 0.1.0 (67, `53db656`, iOS) über das Upload-Tor hochgeladen (08:14 Uhr), in App Store Connect VALID (Build-ID `76ada931-fa4e-436d-822e-710a596f87a4`), interne Gruppe „Ich“ hat den Build, Exportkonformität `usesNonExemptEncryption` false, „Was testen“ (de-DE) gesetzt und zurückgelesen. Neu: Start-Abgleich beendet einen Besuch nur bei eindeutig externem Standort-Fix (`ba5869e`). Auslöser des „nicht am Ort“ am Gerät offen (Folgekarte 644B064A, `docs/handoffs/5D392604-apple.md`).
 

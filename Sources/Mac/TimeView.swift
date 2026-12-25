@@ -18,12 +18,6 @@ struct TimeView: View {
     }
 }
 
-private struct EditorRequest: Identifiable {
-    let id = UUID()
-    let segment: Segment?
-    let day: LocalDay
-}
-
 private struct VoidRequest: Identifiable {
     let id = UUID()
     let segments: [Segment]
@@ -266,39 +260,35 @@ private struct DayHeader: View {
 private struct SegmentEditor: View {
     let store: TimeListStore
     let segment: Segment?
-    let day: LocalDay
     @Environment(\.dismiss) private var dismiss
-
-    @State private var kind: SegmentKind = .work
-    @State private var start = Date.now
-    @State private var end = Date.now
-    @State private var hasEnd = true
-    @State private var note = ""
-    @State private var reason = ""
+    @State private var form: SegmentForm
     @State private var saving = false
 
-    private var isEditing: Bool { segment != nil }
-    private var valid: Bool {
-        (!hasEnd || end > start) && (!isEditing || !reason.trimmingCharacters(in: .whitespaces).isEmpty)
+    init(store: TimeListStore, segment: Segment?, day: LocalDay) {
+        self.store = store
+        self.segment = segment
+        _form = State(initialValue: segment.map { SegmentForm(segment: $0) } ?? SegmentForm(day: day, calendar: store.calendar))
     }
+
+    private var isEditing: Bool { segment != nil }
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: TT.Space.l) {
                     Text(isEditing ? "time.edit.title" : "command.new_entry").font(TTFont.sectionTitle).foregroundStyle(TT.textPrimary)
-                    FormSection("editor.kind") { KindSelector(selection: $kind).padding(TT.Space.m) }
+                    FormSection("editor.kind") { KindSelector(selection: $form.kind).padding(TT.Space.m) }
                     FormSection("editor.time") {
-                        DatePicker("editor.start", selection: $start, displayedComponents: [.date, .hourAndMinute]).padding(TT.Space.m)
-                        Toggle("editor.has_end", isOn: $hasEnd).disabled(segment?.endedAt != nil).padding(TT.Space.m)
-                        if hasEnd { DatePicker("editor.end", selection: $end, displayedComponents: [.date, .hourAndMinute]).padding(TT.Space.m) }
+                        DatePicker("editor.start", selection: $form.start, displayedComponents: [.date, .hourAndMinute]).padding(TT.Space.m)
+                        Toggle("editor.has_end", isOn: $form.hasEnd).disabled(segment?.endedAt != nil).padding(TT.Space.m)
+                        if form.hasEnd { DatePicker("editor.end", selection: $form.end, displayedComponents: [.date, .hourAndMinute]).padding(TT.Space.m) }
                     }
                     FormSection("editor.note") {
-                        TextField("editor.note", text: $note, axis: .vertical).textFieldStyle(.plain).lineLimit(1...4).padding(TT.Space.m)
+                        TextField("editor.note", text: $form.note, axis: .vertical).textFieldStyle(.plain).lineLimit(1...4).accessibilityIdentifier("editor.note").padding(TT.Space.m)
                     }
                     if isEditing {
                         FormSection("editor.reason", footer: "editor.reason.hint") {
-                            TextField("editor.reason", text: $reason).textFieldStyle(.plain).accessibilityIdentifier("editor.reason").padding(TT.Space.m)
+                            TextField("editor.reason", text: $form.reason).textFieldStyle(.plain).accessibilityIdentifier("editor.reason").padding(TT.Space.m)
                         }
                     }
                     if let error = store.error { ErrorBanner(message: error.germanDescription, retryTitle: "common.retry") { store.error = nil } }
@@ -311,7 +301,7 @@ private struct SegmentEditor: View {
                 Button("common.save") { Task { await save() } }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(!valid || saving)
+                    .disabled(!form.isValid(for: segment) || saving)
             }
             .padding(TT.Space.l)
             .background(.bar)
@@ -319,41 +309,13 @@ private struct SegmentEditor: View {
         .ttScreenBackground()
         .environment(\.timeZone, store.calendar.timeZone)
         .frame(width: 480, height: 600)
-        .onAppear(perform: load)
-    }
-
-    private func load() {
-        store.error = nil
-        if let segment {
-            kind = segment.kind
-            start = segment.startedAt
-            end = segment.endedAt ?? segment.startedAt.addingTimeInterval(3600)
-            hasEnd = segment.endedAt != nil
-            note = segment.note ?? ""
-        } else {
-            start = store.calendar.instant(day: day, hour: 8, minute: 0) ?? .now
-            end = store.calendar.instant(day: day, hour: 16, minute: 0) ?? .now
-        }
+        .onAppear { store.error = nil }
     }
 
     private func save() async {
         saving = true
         defer { saving = false }
-        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        let ok: Bool
-        if let segment {
-            // Only changed fields are sent; the backend keeps the raw times and adds a revision with the reason.
-            let correction = SegmentCorrection(
-                startedAt: start != segment.startedAt ? start : nil,
-                endedAt: hasEnd && end != segment.endedAt ? end : nil,
-                kind: kind != segment.kind ? kind : nil,
-                note: trimmedNote != (segment.note ?? "") ? trimmedNote : nil,
-                reason: reason.trimmingCharacters(in: .whitespaces))
-            ok = await store.correct(segment, correction)
-        } else {
-            ok = await store.create(SegmentInput(kind: kind, startedAt: start, endedAt: hasEnd ? end : nil, note: trimmedNote.isEmpty ? nil : trimmedNote))
-        }
-        if ok { dismiss() }
+        if await store.save(form, for: segment) { dismiss() }
     }
 }
 

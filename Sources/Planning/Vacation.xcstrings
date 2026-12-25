@@ -1101,50 +1101,6 @@
         }
       }
     },
-    "ring.booked": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Genommen oder genehmigt"
-          }
-        }
-      }
-    },
-    "ring.free": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch frei"
-          }
-        }
-      }
-    },
-    "ring.over": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mehr geplant als verfügbar: %@ Tage zu viel"
-          }
-        }
-      }
-    },
-    "ring.planned": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geplant (noch nicht genehmigt)"
-          }
-        }
-      }
-    },
     "sort.date": {
       "extractionState": "manual",
       "localizations": {

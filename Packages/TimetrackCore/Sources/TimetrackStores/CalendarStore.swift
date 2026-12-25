@@ -322,12 +322,6 @@ public final class CalendarStore {
         return built
     }
 
-    /// Takes fresher evaluations (e.g. from the week list after an edit) into the window.
-    public func mergeEvaluations(_ list: [DayEvaluation]) {
-        for evaluation in list { evaluations[evaluation.date] = evaluation }
-        refreshDetailFromCache()
-    }
-
     /// Reloads one day (after an entry was created, corrected or voided).
     public func refreshEvaluation(_ day: LocalDay) async {
         guard let fresh = try? await client.getDay(day) else { return }

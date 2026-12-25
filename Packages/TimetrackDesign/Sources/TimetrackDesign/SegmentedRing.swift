@@ -82,32 +82,3 @@ public struct SegmentedRing<Center: View>: View {
         }
     }
 }
-
-/// Legend marker that mirrors the ring: a solid dot for solid arcs, a striped dot for hatched ones.
-public struct RingLegendSwatch: View {
-    private let tint: Color
-    private let hatched: Bool
-    private let isTrack: Bool
-
-    public init(tint: Color, hatched: Bool = false, isTrack: Bool = false) {
-        self.tint = tint
-        self.hatched = hatched
-        self.isTrack = isTrack
-    }
-
-    public var body: some View {
-        ZStack {
-            if isTrack {
-                Circle().strokeBorder(tint.opacity(0.5), lineWidth: 1.5)
-            } else if hatched {
-                Circle().fill(tint.opacity(0.22))
-                Circle().inset(by: 1.5).stroke(tint, style: StrokeStyle(lineWidth: 5, dash: [1.4, 1.8]))
-                    .clipShape(Circle())
-            } else {
-                Circle().fill(tint)
-            }
-        }
-        .frame(width: 12, height: 12)
-        .accessibilityHidden(true)
-    }
-}

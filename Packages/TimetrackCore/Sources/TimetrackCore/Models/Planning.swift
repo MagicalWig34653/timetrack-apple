@@ -544,9 +544,6 @@ public struct PlanDay: Codable, Sendable, Hashable, Identifiable {
         blocks = try c.decodeIfPresent([PlanTimeBlock].self, forKey: .blocks) ?? []
         planHints = (try c.decodeIfPresent([PlanHint].self, forKey: .planHints) ?? []).filter { $0 != .unknown }
     }
-
-    /// Hints with a known German text only.
-    public var knownHints: [PlanHint] { planHints.filter { $0 != .unknown } }
 }
 
 /// `POST /calendar/custom-days` body.

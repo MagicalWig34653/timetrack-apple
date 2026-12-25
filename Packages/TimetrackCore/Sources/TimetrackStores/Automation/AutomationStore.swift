@@ -21,8 +21,6 @@ public struct LocationStatus: Sendable, Hashable {
         self.reducedAccuracy = reducedAccuracy
         self.servicesEnabled = servicesEnabled
     }
-
-    public var isReady: Bool { servicesEnabled && permission.allowsBackgroundMonitoring && !reducedAccuracy }
 }
 
 public enum AutomationSecretKey {

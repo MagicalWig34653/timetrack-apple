@@ -41,7 +41,6 @@ final class VacationV3Tests: XCTestCase {
         openVacation()
         sleep(1)
         shot("ring")
-        XCTAssertTrue(app.staticTexts["Geplant (noch nicht genehmigt)"].exists, "legend names the planned share")
         let ring = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Urlaubsverbrauch'")).firstMatch
         XCTAssertTrue(ring.exists, "ring has a spoken summary")
         XCTAssertTrue(ring.label.contains("8 Tage genommen oder genehmigt") && ring.label.contains("10 Tage geplant"), ring.label)

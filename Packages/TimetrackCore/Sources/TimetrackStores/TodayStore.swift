@@ -168,7 +168,6 @@ public final class TodayStore {
     public var syncStatus: SyncStatus { SyncStatus(pending: pending.count, networkError: error?.isNetworkError == true) }
 
     public var timeZone: TimeZone { calendar.timeZone }
-    public var todayLabel: LocalDay { calendar.day(for: .now) }
 
     /// `deferAccount`: the balance is fetched after the timer and the day are shown (compact screens; one round trip less before content).
     public func load(deferAccount: Bool = false) async {

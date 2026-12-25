@@ -141,7 +141,6 @@ final class UIState {
     static let shared = UIState()
 
     var selection: AppSection = .today
-    var newEntryRequest = 0
     /// Set by a Home-screen quick action; consumed by `RootView` once the user is signed in.
     var pendingQuickAction: QuickAction?
 }

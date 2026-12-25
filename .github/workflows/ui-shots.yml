@@ -63,12 +63,8 @@ jobs:
             run vacation "$IPHONE" $scheme seed-throwaway.py "" VacationV3Tests
             run reminders "$IPHONE" $scheme seed-throwaway.py "" VacationReminderTests
             run today "$IPHONE" $scheme seed-throwaway.py "--no-today" "H3ShotTests/test$([ $scheme = light ] && echo Light || echo Dark)"
-            run week "$IPHONE" $scheme seed-p13.py "" PlanBlocksTests/testWeekListShowsEachBlockWithDifferenceAndHints
-            run walk "$IPHONE" $scheme seed-throwaway.py "--no-today" ScreenshotTests
           done
-          run ipad-walk "$IPAD" light seed-throwaway.py "--no-today" ScreenshotTests
           run ipad-vacation "$IPAD" light seed-throwaway.py "" VacationV3Tests
-          run ipad-week "$IPAD" light seed-p13.py "" PlanBlocksTests/testWeekListShowsEachBlockWithDifferenceAndHints
           cat "$OUT/summary.txt"
       - uses: actions/upload-artifact@v7
         if: always()

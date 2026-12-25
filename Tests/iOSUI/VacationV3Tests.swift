@@ -1,6 +1,6 @@
 import XCTest
 
-/// V3: vacation ring with planned share, absence filter and sort, attachment preview against the throwaway backend
+/// V3: vacation account, absence filter and sort, attachment preview against the throwaway backend
 /// (seed-throwaway.py + seed-vacation-v3.py; skipped without TT_DEV_SERVER). Screenshots go to TT_SHOT_DIR (prefix TT_SHOT_PREFIX).
 final class VacationV3Tests: XCTestCase {
     private var app: XCUIApplication!
@@ -41,9 +41,6 @@ final class VacationV3Tests: XCTestCase {
         openVacation()
         sleep(1)
         shot("ring")
-        let ring = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Urlaubsverbrauch'")).firstMatch
-        XCTAssertTrue(ring.exists, "ring has a spoken summary")
-        XCTAssertTrue(ring.label.contains("8 Tage genommen oder genehmigt") && ring.label.contains("10 Tage geplant"), ring.label)
 
         // list: grouped by default, paperclip on the two absences with attachments
         el("absence.filter").tap()

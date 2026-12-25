@@ -222,8 +222,6 @@ public actor APIClient: PreferencesService {
 
     // MARK: - APNs devices (P14, contract v0.33.0, ADR-0030) and calendar feeds (N2, v0.31.0)
 
-    public func listPushDevices() async throws -> [PushDeviceInfo] { try await get("/me/push-devices") }
-
     /// Idempotent over the token. 501 `push_unavailable` (APNs not configured), 409 `too_many_push_devices`, 429.
     public func registerPushDevice(_ registration: PushDeviceRegistration) async throws -> PushDeviceInfo {
         try await send(.post, "/me/push-devices", body: registration)

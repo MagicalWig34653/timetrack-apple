@@ -35,8 +35,6 @@ public struct FormRequestData: Sendable, Hashable {
 
 public enum FormFreeReason: Sendable { case weekend, holiday, nonWorking }
 
-public enum FormDays_ {} // namespace guard (keeps the file's helpers grouped)
-
 public enum FormCalendar {
     /// Every ISO date of an inclusive span; empty when `to` lies before `from`. Capped like the PWA (a request spans weeks, never years).
     public static func dates(from: LocalDay, to: LocalDay) -> [LocalDay] {

@@ -183,8 +183,6 @@ public final class PushRegistrationStore {
         }
     }
 
-    public func clearTestResult() { testState = .idle }
-
     // MARK: - Persistence
 
     private func loadRecord() -> PushRegistrationRecord? {

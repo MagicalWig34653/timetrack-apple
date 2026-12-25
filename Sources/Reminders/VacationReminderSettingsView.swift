@@ -101,34 +101,3 @@ struct VacationReminderSettingsView: View {
         Task { await center.setTime(hour: parts.hour ?? 9, minute: parts.minute ?? 0) }
     }
 }
-
-/// Compact row on the Urlaub tab leading to the reminder settings.
-struct VacationReminderLink: View {
-    @State private var center = VacationReminderCenter.shared
-
-    var body: some View {
-        NavigationLink {
-            VacationReminderSettingsView()
-        } label: {
-            HStack(spacing: TT.Space.m) {
-                KindGlyph(symbol: center.settings.enabled ? "bell.badge" : "bell", tint: TT.kindVacation)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Erinnerungen zum Einreichen").font(TTFont.body).foregroundStyle(TT.textPrimary)
-                    Text(verbatim: summary).font(TTFont.meta).foregroundStyle(TT.textSecondary)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(TT.textTertiary)
-            }
-            .padding(.horizontal, TT.Space.l).padding(.vertical, TT.Space.m).contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("vacation.reminders")
-        .task { await center.refreshAuthorization() }
-    }
-
-    private var summary: String {
-        guard center.settings.enabled else { return "Aus" }
-        let leads = center.settings.normalizedLeadDays.map { VacationReminderText.lead($0) }.joined(separator: ", ")
-        return "\(leads) vorher, \(String(format: "%02d:%02d", center.settings.hour, center.settings.minute)) Uhr"
-    }
-}

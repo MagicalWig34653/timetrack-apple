@@ -138,8 +138,6 @@ public final class CancelledStore {
         return result
     }
 
-    public func clearRestoreFailure() { restoreFailure = nil }
-
     /// Server limit per bulk request; larger id sets are sent in several requests.
     public static let purgeBatchSize = 500
 

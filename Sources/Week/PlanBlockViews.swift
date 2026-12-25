@@ -61,8 +61,6 @@ enum PlanBlockText {
     static func spoken(_ blocks: [PlanTimeBlock]) -> String {
         blocks.map { "\($0.kind.title) von \($0.start) bis \($0.end) Uhr" }.joined(separator: ", ")
     }
-    /// A day shows its blocks one by one when there is more than a plain window (several blocks, or a block that is not "work-like").
-    static func showsDetail(_ blocks: [PlanTimeBlock]) -> Bool { blocks.count > 1 }
 }
 
 // MARK: - Pattern
@@ -242,18 +240,6 @@ struct PlanHintsView: View {
             }
             .accessibilityElement(children: .contain)
         }
-    }
-}
-
-/// "Plan/Ist −0:30": actual evaluated work plus credit minus the effective planned duration (`planActualDifferenceSeconds`).
-struct PlanActualDifferenceChip: View {
-    let seconds: Int
-
-    var body: some View {
-        let text = seconds == 0 ? "Plan erreicht" : "Ist gegenüber Plan \(DurationFormat.signed(seconds))"
-        StatusChip(verbatim: text, tone: seconds >= 0 ? .success : .warning)
-            .accessibilityLabel(Text(verbatim: seconds == 0 ? "Ist entspricht dem Plan" : "Ist gegenüber Plan \(DurationFormat.signed(seconds)) Stunden"))
-            .accessibilityIdentifier("plan.difference")
     }
 }
 

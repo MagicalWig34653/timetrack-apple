@@ -6,10 +6,16 @@
 # Documentation: docs/CI.md in the backend repository.
 name: CI
 
+# One Mac job instead of one per check: the runners are shared by the whole account, so every queued job costs a wait.
+# There is deliberately no separate planning job, it would queue on its own before the Mac job could.
+# Main, ci/** branches and ready pull requests run everything. Draft pull requests run only what the change touches
+# (scripts/ci-areas.py); a draft cannot be merged. Pull requests with only documentation start nothing.
 on:
   push:
-    branches: [main]
+    branches: [main, 'ci/**']  # ci/<name>: a full run for a branch without a pull request
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ['docs/**', '**.md', LICENSE, .gitignore, .github/CODEOWNERS, '.github/ISSUE_TEMPLATE/**']
   workflow_dispatch:
 
 permissions:
@@ -17,15 +23,29 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
-  project:
-    name: XcodeGen drift check
+  # Every step runs even if an earlier one failed, so one run reports all results.
+  checks:
+    name: Drift check, packages and builds
     runs-on: ${{ vars.APPLE_RUNNER || 'xcode-27' }}
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # drafts compare with the base branch
+      - name: Affected areas
+        id: areas
+        shell: bash
+        env:
+          DRAFT: ${{ github.event.pull_request.draft }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          python3 scripts/ci-areas-test.py
+          args=(--all)
+          if [ "$DRAFT" = true ]; then args=(--base "origin/$BASE"); fi
+          python3 -I scripts/ci-areas.py "${args[@]}" | tee -a "$GITHUB_OUTPUT"
       # Pinned: runner images ship different Homebrew versions, and a newer XcodeGen writes the project differently.
       # Update version and checksum together with a regenerated project.
       - name: Install XcodeGen
@@ -42,45 +62,37 @@ jobs:
         run: |
           xcodegen --version
           xcodegen generate
-          git diff --exit-code -- Timetrack.xcodeproj || {
+          if ! git diff --exit-code -- Timetrack.xcodeproj; then
             echo "::error::Timetrack.xcodeproj is out of date. Run 'xcodegen generate' and commit (XcodeGen version differences can also cause this)."
+            git checkout -- .  # the builds below use the tracked project
             exit 1
-          }
-
-  packages:
-    name: Swift packages (${{ matrix.package }})
-    runs-on: ${{ vars.APPLE_RUNNER || 'xcode-27' }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        package: [TimetrackCore, TimetrackDesign]
-    steps:
-      - uses: actions/checkout@v7
-      - name: swift test
-        working-directory: Packages/${{ matrix.package }}
-        run: swift test --build-system native
-
-  build:
-    name: Build ${{ matrix.scheme }}
-    runs-on: ${{ vars.APPLE_RUNNER || 'xcode-27' }}
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - scheme: TimetrackIOS
-            destination: generic/platform=iOS Simulator
-          - scheme: TimetrackMac
-            destination: platform=macOS
-          - scheme: TimetrackWatch
-            destination: generic/platform=watchOS Simulator
-    steps:
-      - uses: actions/checkout@v7
+          fi
+          git checkout -- .
       - name: Xcode version
         run: xcodebuild -version
-      - name: xcodebuild (unsigned)
+      - name: swift test (TimetrackCore)
+        if: ${{ !cancelled() && steps.areas.outputs.core == 'true' }}
+        working-directory: Packages/TimetrackCore
+        run: swift test --build-system native
+      - name: swift test (TimetrackDesign)
+        if: ${{ !cancelled() && steps.areas.outputs.design == 'true' }}
+        working-directory: Packages/TimetrackDesign
+        run: swift test --build-system native
+      - name: Build TimetrackIOS (unsigned)
+        if: ${{ !cancelled() && steps.areas.outputs.ios == 'true' }}
         run: |
-          xcodebuild -project Timetrack.xcodeproj -scheme "${{ matrix.scheme }}" -configuration Debug \
-            -destination "${{ matrix.destination }}" -derivedDataPath "$RUNNER_TEMP/derived" \
+          xcodebuild -project Timetrack.xcodeproj -scheme TimetrackIOS -configuration Debug \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/derived-ios" \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Build TimetrackMac (unsigned)
+        if: ${{ !cancelled() && steps.areas.outputs.mac == 'true' }}
+        run: |
+          xcodebuild -project Timetrack.xcodeproj -scheme TimetrackMac -configuration Debug \
+            -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/derived-mac" \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Build TimetrackWatch (unsigned)
+        if: ${{ !cancelled() && steps.areas.outputs.watch == 'true' }}
+        run: |
+          xcodebuild -project Timetrack.xcodeproj -scheme TimetrackWatch -configuration Debug \
+            -destination "generic/platform=watchOS Simulator" -derivedDataPath "$RUNNER_TEMP/derived-watch" \
             CODE_SIGNING_ALLOWED=NO build

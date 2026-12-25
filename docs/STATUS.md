@@ -1,6 +1,6 @@
 # Stand der Apple-Apps – 17.10.2026
 
-**0591FA72 (25.12.2026):** Toten Code gelöscht (18 Namen ohne Aufruf, dazu `RingLegendSwatch` und vier Texte `ring.*`, die nur an der gelöschten Ring-Legende hingen). Keine sichtbare Änderung, kein TestFlight. Der nie angezeigte Text „keine Rechtsberatung“ (`LegalNotice`) ist mit entfallen.
+**0591FA72 (25.12.2026):** Toten Code gelöscht (18 Namen ohne Aufruf, dazu `RingLegendSwatch` und vier Texte `ring.*`, die nur an der gelöschten Ring-Legende hingen). Keine sichtbare Änderung, kein TestFlight. Die ungenutzte Textkopie `LegalNotice` ist mit entfallen (der Hinweis steht weiter in `P15.xcstrings`). Nachgezogen in PR #11 (bei Sessionende noch in der CI-Warteschlange, nur grün zusammenführen): `allowsBackgroundMonitoring` entfernt, veraltete Ring-Prüfungen in `VacationV3Tests` gestrichen. Durchklicken auf CI-Simulatoren (Lauf 51768800901): Urlaub-Tab, Erinnerungen, Heute mit laufender Zeit, Woche. **Nebenfunde, nicht behoben:** iPad-Urlaub-Tab zerquetscht die rechte Spalte (Wörter brechen buchstabenweise um); `PlanBlocksTests` sucht den seit U2 entfernten Bezeichner `time.plan_blocks`; die Ansicht `VacationRing` wird seit U3 nirgends verwendet.
 
 **75488BA6 (24.12.2026):** Neues Standard-App-Symbol (Zifferblatt mit T; hell, dunkel, getönt), die wählbaren Symbole bleiben. **TestFlight 69 hochgeladen** (VALID, interne Gruppe, „Was testen“ gegengelesen, nichts eingereicht), **Gerät ungeprüft** (`docs/handoffs/75488BA6-apple.md`). `AppIconSwitchTests` lief nicht durch.
 

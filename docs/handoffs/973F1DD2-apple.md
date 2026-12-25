@@ -9,4 +9,6 @@
 
 **Tests:** `MacQueueDeliveryTests`; rot mit Platzhaltern (Commit `e1ba565`, CI-Lauf 51703703892: 2 Tests, 5 Befunde).
 
+**Offen (Stand 25.12. 05:12):** Grüner Testlauf und Builds sind noch nicht bestätigt: PR #9 wartet auf GitHub-Runner; lokal lief kein Bau (keine freien Plätze, ab 04:51 Stau-Sperre). Kein Mac-Durchlauf, kein Bild. Erst bei grüner CI zusammenführen.
+
 **Ungeprüft:** echtes Gerät; echtes Ab- und Anschalten des Netzes (den `NWPathMonitor` selbst löst kein Test aus).

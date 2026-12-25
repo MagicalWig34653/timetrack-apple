@@ -1,6 +1,6 @@
 # Stand der Apple-Apps – 17.10.2026
 
-**973F1DD2 (25.12.2026):** Mac: ein Sendeweg für Start/Stopp aus der Warteschlange; Wartendes geht beim App-Start und bei Netzrückkehr raus und trägt das Konto, auch nach Neustart ohne Netz. Keine sichtbare Änderung, kein TestFlight, **Gerät ungeprüft** (`docs/handoffs/973F1DD2-apple.md`).
+**973F1DD2 (25.12.2026):** Mac: ein Sendeweg für Start/Stopp aus der Warteschlange; Wartendes geht beim App-Start und bei Netzrückkehr raus und trägt das Konto, auch nach Neustart ohne Netz. Keine sichtbare Änderung, kein TestFlight, **noch nicht zusammengeführt (PR #9, CI offen), Mac-Durchlauf und Gerät ungeprüft** (`docs/handoffs/973F1DD2-apple.md`).
 
 **75488BA6 (24.12.2026):** Neues Standard-App-Symbol (Zifferblatt mit T; hell, dunkel, getönt), die wählbaren Symbole bleiben. **TestFlight 69 hochgeladen** (VALID, interne Gruppe, „Was testen“ gegengelesen, nichts eingereicht), **Gerät ungeprüft** (`docs/handoffs/75488BA6-apple.md`). `AppIconSwitchTests` lief nicht durch.
 

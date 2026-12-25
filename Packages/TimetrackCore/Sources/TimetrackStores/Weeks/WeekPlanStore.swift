@@ -182,11 +182,6 @@ public final class WeekPlanStore {
         drafts[index].blocks = PlanBlockEditing.splitting(drafts[index].blocks, at: block)
     }
 
-    public func deleteBlock(_ index: Int, at block: Int) {
-        guard drafts.indices.contains(index) else { return }
-        drafts[index].blocks = PlanBlockEditing.deleting(drafts[index].blocks, at: block)
-    }
-
     public func mergeBlock(_ index: Int, at block: Int) {
         guard drafts.indices.contains(index) else { return }
         drafts[index].blocks = PlanBlockEditing.mergingWithNext(drafts[index].blocks, at: block)

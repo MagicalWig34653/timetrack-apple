@@ -113,8 +113,3 @@ extension BreakHint {
         }
     }
 }
-
-/// Notice that always accompanies profile choices and warnings.
-public enum LegalNotice {
-    public static let informationalOnly = "Informative Hinweise, keine Rechtsberatung. Eine leere Hinweisliste bedeutet nicht, dass alles rechtskonform ist."
-}

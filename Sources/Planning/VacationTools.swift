@@ -60,34 +60,6 @@ struct VacationRing: View {
     }
 }
 
-/// Short legend below the ring; hidden from VoiceOver because the ring's label already reads all values.
-struct VacationRingLegend: View {
-    let segments: VacationRingSegments
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            item(tint: VacationRing.bookedTint, hatched: false, track: false, "ring.booked", segments.bookedHalfDays)
-            item(tint: VacationRing.plannedTint, hatched: true, track: false, "ring.planned", segments.plannedHalfDays)
-            item(tint: VacationRing.bookedTint, hatched: false, track: true, "ring.free", max(segments.freeAfterPlannedHalfDays, 0))
-            if segments.isOverPlanned {
-                Label { VT.t("ring.over", HalfDayFormat.days(-segments.freeAfterPlannedHalfDays)) } icon: { Image(systemName: "exclamationmark.triangle.fill") }
-                    .font(TTFont.meta).foregroundStyle(TT.danger)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    private func item(tint: Color, hatched: Bool, track: Bool, _ key: String, _ halfDays: Int) -> some View {
-        HStack(spacing: TT.Space.s) {
-            RingLegendSwatch(tint: tint, hatched: hatched, isTrack: track)
-            VT.t(key).foregroundStyle(TT.textPrimary)
-            Spacer(minLength: TT.Space.s)
-            Text(verbatim: VT.days(halfDays)).monospacedDigit().foregroundStyle(TT.textSecondary)
-        }
-        .font(TTFont.meta)
-    }
-}
-
 // MARK: - Labels
 
 extension AbsenceListOptions.Sort {

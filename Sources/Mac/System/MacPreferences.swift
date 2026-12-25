@@ -14,7 +14,6 @@ enum MacPrefs {
     /// Most recently started kinds, comma separated (`RecentKinds`).
     static let recentKinds = "mac.recentKinds"
     static let presenceSettings = "mac.presence.settings"
-    static let reminderPromptShown = "mac.notifications.asked"
 }
 
 /// Choosable global shortcuts for "Timer starten/stoppen". Fixed presets instead of a key recorder: they avoid clashes with

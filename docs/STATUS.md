@@ -2,6 +2,8 @@
 
 **973F1DD2 (25.12.2026):** Mac: ein Sendeweg für Start/Stopp aus der Warteschlange; Wartendes geht beim App-Start und bei Netzrückkehr raus und trägt das Konto, auch nach Neustart ohne Netz. Keine sichtbare Änderung, kein TestFlight, **noch nicht zusammengeführt (PR #9, CI offen), Mac-Durchlauf und Gerät ungeprüft** (`docs/handoffs/973F1DD2-apple.md`).
 
+**0591FA72 (25.12.2026):** Toten Code gelöscht (18 Namen ohne Aufruf, dazu `RingLegendSwatch` und vier Texte `ring.*`, die nur an der gelöschten Ring-Legende hingen). Keine sichtbare Änderung, kein TestFlight. Der nie angezeigte Text „keine Rechtsberatung“ (`LegalNotice`) ist mit entfallen.
+
 **75488BA6 (24.12.2026):** Neues Standard-App-Symbol (Zifferblatt mit T; hell, dunkel, getönt), die wählbaren Symbole bleiben. **TestFlight 69 hochgeladen** (VALID, interne Gruppe, „Was testen“ gegengelesen, nichts eingereicht), **Gerät ungeprüft** (`docs/handoffs/75488BA6-apple.md`). `AppIconSwitchTests` lief nicht durch.
 
 **72ADCBE9 (23.12.2026):** Offline gedrücktes Start/Stopp erscheint sofort auf iPhone, iPad und Mac (vorher nur auf der Uhr); ein zweiter Druck legt nichts doppelt an. Build-Nummer 68. Simulator iPhone/iPad grün, Mac gerendert, **TestFlight 68 hochgeladen** (23.12. 20:39, VALID, interne Gruppe, „Was testen“ gegengelesen), **Gerät ungeprüft** (`docs/handoffs/72ADCBE9-apple.md`).

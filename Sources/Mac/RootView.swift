@@ -165,3 +165,5 @@ struct RecoveryRestrictedView: View {
         .ttScreenBackground()
     }
 }
+
+// CI probe (44922F36): proves that a Mac-only draft runs only the Mac build.

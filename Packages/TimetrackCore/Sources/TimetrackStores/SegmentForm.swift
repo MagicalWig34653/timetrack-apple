@@ -3,7 +3,7 @@ import TimetrackCore
 
 /// The values of the entry editor, shared by iPhone, iPad and Mac: defaults, validity and which fields a correction sends.
 /// The views stay per platform.
-public struct SegmentDraft: Equatable, Sendable {
+public struct SegmentForm: Equatable, Sendable {
     public var kind: SegmentKind
     public var start: Date
     public var end: Date
@@ -68,8 +68,8 @@ public struct EditorRequest: Identifiable {
 
 extension TimeListStore {
     /// Saves the editor: corrects `segment`, or creates a new entry when there is none.
-    public func save(_ draft: SegmentDraft, for segment: Segment?) async -> Bool {
-        if let segment { return await correct(segment, draft.correction(for: segment)) }
-        return await create(draft.input)
+    public func save(_ form: SegmentForm, for segment: Segment?) async -> Bool {
+        if let segment { return await correct(segment, form.correction(for: segment)) }
+        return await create(form.input)
     }
 }

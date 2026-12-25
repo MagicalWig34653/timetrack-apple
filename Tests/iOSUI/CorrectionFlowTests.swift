@@ -1,6 +1,6 @@
 import XCTest
 
-/// 5653D152: correcting an entry runs through the draft shared with the Mac (`SegmentDraft`). Runs against a THROWAWAY backend
+/// 5653D152: correcting an entry runs through the draft shared with the Mac (`SegmentForm`). Runs against a THROWAWAY backend
 /// seeded by scripts/seed-throwaway.py (env TT_DEV_SERVER, TT_DEV_COOKIE). Screenshots go to TT_SHOT_DIR when set.
 final class CorrectionFlowTests: XCTestCase {
     private func shot(_ name: String) {

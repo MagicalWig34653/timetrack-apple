@@ -329,10 +329,10 @@ struct NowSheet: View {
     private func save(_ running: Segment) async {
         busy = true
         defer { busy = false }
-        var draft = SegmentDraft(segment: running, reasonDefault: String(localized: "ux3.sheet.reason", table: "UX3"))
-        if startChanged(running) { draft.start = draftStart }
-        draft.note = draftNote
-        let correction = draft.correction(for: running)
+        var form = SegmentForm(segment: running, reasonDefault: String(localized: "ux3.sheet.reason", table: "UX3"))
+        if startChanged(running) { form.start = draftStart }
+        form.note = draftNote
+        let correction = form.correction(for: running)
         noteFocused = false
         if await store.correctRunning(correction) { loadedId = nil; loadDraft() }
     }

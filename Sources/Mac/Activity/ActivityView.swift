@@ -367,10 +367,10 @@ private struct ApplySuggestionSheet: View {
         guard let segment, let client else { return }
         saving = true
         defer { saving = false }
-        var draft = SegmentDraft(segment: segment, reasonDefault: reason)
-        draft.kind = kind
-        draft.note = note
-        let correction = draft.correction(for: segment)
+        var form = SegmentForm(segment: segment, reasonDefault: reason)
+        form.kind = kind
+        form.note = note
+        let correction = form.correction(for: segment)
         do {
             _ = try await client.correctSegment(id: segment.id, correction, ifMatchVersion: segment.version)
             done()

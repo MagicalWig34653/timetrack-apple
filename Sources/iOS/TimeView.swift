@@ -28,14 +28,14 @@ struct SegmentEditor: View {
     let store: TimeListStore
     let segment: Segment?
     @Environment(\.dismiss) private var dismiss
-    @State private var draft: SegmentDraft
+    @State private var form: SegmentForm
     @State private var saving = false
 
     init(store: TimeListStore, segment: Segment?, day: LocalDay, endDefault: Date? = nil, reasonDefault: String? = nil) {
         self.store = store
         self.segment = segment
-        _draft = State(initialValue: segment.map { SegmentDraft(segment: $0, endDefault: endDefault, reasonDefault: reasonDefault) }
-            ?? SegmentDraft(day: day, calendar: store.calendar))
+        _form = State(initialValue: segment.map { SegmentForm(segment: $0, endDefault: endDefault, reasonDefault: reasonDefault) }
+            ?? SegmentForm(day: day, calendar: store.calendar))
     }
 
     private var isEditing: Bool { segment != nil }
@@ -53,25 +53,25 @@ struct SegmentEditor: View {
                         }
                     }
                     FormSection("editor.kind") {
-                        KindSelector(selection: $draft.kind).padding(TT.Space.m)
+                        KindSelector(selection: $form.kind).padding(TT.Space.m)
                     }
                     FormSection("editor.time") {
-                        DatePicker("editor.start", selection: $draft.start, displayedComponents: [.date, .hourAndMinute])
+                        DatePicker("editor.start", selection: $form.start, displayedComponents: [.date, .hourAndMinute])
                             .padding(.horizontal, TT.Space.l).padding(.vertical, TT.Space.s)
-                        Toggle("editor.has_end", isOn: $draft.hasEnd).disabled(segment?.endedAt != nil)
+                        Toggle("editor.has_end", isOn: $form.hasEnd).disabled(segment?.endedAt != nil)
                             .padding(.horizontal, TT.Space.l).padding(.vertical, TT.Space.s)
-                        if draft.hasEnd {
-                            DatePicker("editor.end", selection: $draft.end, displayedComponents: [.date, .hourAndMinute])
+                        if form.hasEnd {
+                            DatePicker("editor.end", selection: $form.end, displayedComponents: [.date, .hourAndMinute])
                                 .padding(.horizontal, TT.Space.l).padding(.vertical, TT.Space.s)
                         }
                     }
                     FormSection("editor.note") {
-                        TextField("editor.note", text: $draft.note, axis: .vertical).lineLimit(1...4).accessibilityIdentifier("editor.note")
+                        TextField("editor.note", text: $form.note, axis: .vertical).lineLimit(1...4).accessibilityIdentifier("editor.note")
                             .padding(TT.Space.l)
                     }
                     if isEditing {
                         FormSection("editor.reason", footer: "editor.reason.hint") {
-                            TextField("editor.reason", text: $draft.reason).accessibilityIdentifier("editor.reason").padding(TT.Space.l)
+                            TextField("editor.reason", text: $form.reason).accessibilityIdentifier("editor.reason").padding(TT.Space.l)
                         }
                     }
                     if let error = store.error { ErrorBanner(message: error.germanDescription, retryTitle: "common.retry") { store.error = nil } }
@@ -84,7 +84,7 @@ struct SegmentEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("common.cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("common.save") { Task { await save() } }.disabled(!draft.isValid(for: segment) || saving)
+                    Button("common.save") { Task { await save() } }.disabled(!form.isValid(for: segment) || saving)
                 }
             }
         }
@@ -96,7 +96,7 @@ struct SegmentEditor: View {
     private func save() async {
         saving = true
         defer { saving = false }
-        if await store.save(draft, for: segment) { dismiss() }
+        if await store.save(form, for: segment) { dismiss() }
     }
 }
 

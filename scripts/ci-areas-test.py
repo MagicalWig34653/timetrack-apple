@@ -10,14 +10,14 @@ spec.loader.exec_module(ci)
 ALL = {"core", "design", "ios", "mac", "watch"}
 
 
-def check(paths, areas, job=True):
-    got_job, got_areas = ci.affected(paths)
-    assert (got_job, got_areas) == (job, set(areas)), f"{paths}: {got_job} {sorted(got_areas)}"
+def check(paths, areas):
+    got = ci.affected(paths)
+    assert got == set(areas), f"{paths}: {sorted(got)}"
 
 
-# Nothing Xcode sees: no Mac job at all.
-check(["docs/STATUS.md", "README.md", ".github/CODEOWNERS", "scripts/seed-throwaway.py", "LICENSE"], [], job=False)
-check([], [], job=False)
+# Nothing a test or build reads.
+check(["docs/STATUS.md", "README.md", ".github/CODEOWNERS", "scripts/seed-throwaway.py", "LICENSE"], [])
+check([], [])
 # Only the drift check can fail for these.
 check(["Tests/iOSUI/SmokeTests.swift"], [])
 check(["Timetrack.xcodeproj/project.pbxproj"], [])

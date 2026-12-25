@@ -6,68 +6,46 @@
 # Documentation: docs/CI.md in the backend repository.
 name: CI
 
-# One Mac job instead of one per check: the Mac runners are shared by the whole account, so every queued job costs a
-# wait. Main and ready pull requests run everything. Draft pull requests and branch pushes without a pull request run only
-# what the change touches (scripts/ci-areas.py); a draft cannot be merged.
+# One Mac job instead of one per check: the runners are shared by the whole account, so every queued job costs a wait.
+# There is deliberately no separate planning job, it would queue on its own before the Mac job could.
+# Main, ci/** branches and ready pull requests run everything. Draft pull requests run only what the change touches
+# (scripts/ci-areas.py); a draft cannot be merged. Pull requests with only documentation start nothing.
 on:
   push:
-    branches: ['**', '!dependabot/**']
+    branches: [main, 'ci/**']  # ci/<name>: a full run for a branch without a pull request
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ['docs/**', '**.md', LICENSE, .gitignore, .github/CODEOWNERS, '.github/ISSUE_TEMPLATE/**']
   workflow_dispatch:
 
 permissions:
   contents: read
-  pull-requests: read
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  plan:
-    name: Affected areas
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      mac_job: ${{ steps.areas.outputs.mac_job }}
-      core: ${{ steps.areas.outputs.core }}
-      design: ${{ steps.areas.outputs.design }}
-      ios: ${{ steps.areas.outputs.ios }}
-      mac: ${{ steps.areas.outputs.mac }}
-      watch: ${{ steps.areas.outputs.watch }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - run: python3 scripts/ci-areas-test.py
-      - id: areas
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
-          DRAFT: ${{ github.event.pull_request.draft }}
-          BASE: ${{ github.base_ref }}
-          BRANCH: ${{ github.ref_name }}
-        run: |
-          args=(--all)
-          if [ "$EVENT" = pull_request ] && [ "$DRAFT" = true ]; then
-            args=(--base "origin/$BASE")
-          elif [ "$EVENT" = push ] && [ "$BRANCH" != main ]; then
-            open="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number --jq length)"
-            if [ "$open" = 0 ]; then args=(--base origin/main); else args=(--none); fi
-          fi
-          python3 -I scripts/ci-areas.py "${args[@]}" | tee -a "$GITHUB_OUTPUT"
-
   # Every step runs even if an earlier one failed, so one run reports all results.
   checks:
     name: Drift check, packages and builds
-    needs: plan
-    if: needs.plan.outputs.mac_job == 'true'
     runs-on: ${{ vars.APPLE_RUNNER || 'xcode-27' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # drafts compare with the base branch
+      - name: Affected areas
+        id: areas
+        shell: bash
+        env:
+          DRAFT: ${{ github.event.pull_request.draft }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          python3 scripts/ci-areas-test.py
+          args=(--all)
+          if [ "$DRAFT" = true ]; then args=(--base "origin/$BASE"); fi
+          python3 -I scripts/ci-areas.py "${args[@]}" | tee -a "$GITHUB_OUTPUT"
       # Pinned: runner images ship different Homebrew versions, and a newer XcodeGen writes the project differently.
       # Update version and checksum together with a regenerated project.
       - name: Install XcodeGen
@@ -93,27 +71,27 @@ jobs:
       - name: Xcode version
         run: xcodebuild -version
       - name: swift test (TimetrackCore)
-        if: ${{ !cancelled() && needs.plan.outputs.core == 'true' }}
+        if: ${{ !cancelled() && steps.areas.outputs.core == 'true' }}
         working-directory: Packages/TimetrackCore
         run: swift test --build-system native
       - name: swift test (TimetrackDesign)
-        if: ${{ !cancelled() && needs.plan.outputs.design == 'true' }}
+        if: ${{ !cancelled() && steps.areas.outputs.design == 'true' }}
         working-directory: Packages/TimetrackDesign
         run: swift test --build-system native
       - name: Build TimetrackIOS (unsigned)
-        if: ${{ !cancelled() && needs.plan.outputs.ios == 'true' }}
+        if: ${{ !cancelled() && steps.areas.outputs.ios == 'true' }}
         run: |
           xcodebuild -project Timetrack.xcodeproj -scheme TimetrackIOS -configuration Debug \
             -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/derived-ios" \
             CODE_SIGNING_ALLOWED=NO build
       - name: Build TimetrackMac (unsigned)
-        if: ${{ !cancelled() && needs.plan.outputs.mac == 'true' }}
+        if: ${{ !cancelled() && steps.areas.outputs.mac == 'true' }}
         run: |
           xcodebuild -project Timetrack.xcodeproj -scheme TimetrackMac -configuration Debug \
             -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/derived-mac" \
             CODE_SIGNING_ALLOWED=NO build
       - name: Build TimetrackWatch (unsigned)
-        if: ${{ !cancelled() && needs.plan.outputs.watch == 'true' }}
+        if: ${{ !cancelled() && steps.areas.outputs.watch == 'true' }}
         run: |
           xcodebuild -project Timetrack.xcodeproj -scheme TimetrackWatch -configuration Debug \
             -destination "generic/platform=watchOS Simulator" -derivedDataPath "$RUNNER_TEMP/derived-watch" \

@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Which CI steps a change needs, so drafts and branch pushes only take a Mac for those.
+"""Which CI steps a change needs, so a draft pull request holds its Mac only for those.
 
     ci-areas.py --base <ref>   areas changed since the merge base with <ref>
     ci-areas.py --all          everything (main, ready pull requests)
-    ci-areas.py --none         nothing (a push whose pull request already runs)
 
-Prints `mac_job=`, `core=`, `design=`, `ios=`, `mac=`, `watch=` in the format of $GITHUB_OUTPUT. A file that no rule
+Prints `core=`, `design=`, `ios=`, `mac=`, `watch=` in the format of $GITHUB_OUTPUT. A file that no rule
 names selects everything, so a new file is never skipped by accident.
 """
 import argparse
@@ -37,14 +36,12 @@ RULES = [
 
 
 def affected(paths):
-    """(whether a Mac job is needed, the areas it has to run)"""
-    job, areas = False, set()
+    """The areas these files need; the drift check runs regardless."""
+    areas = set()
     for path in paths:
-        if re.match(IGNORED, path):
-            continue
-        job = True
-        areas.update(next((names for pattern, names in RULES if re.match(pattern, path)), ALL))
-    return job, areas
+        if not re.match(IGNORED, path):
+            areas.update(next((names for pattern, names in RULES if re.match(pattern, path)), ALL))
+    return areas
 
 
 def main():
@@ -52,15 +49,12 @@ def main():
     choice = parser.add_mutually_exclusive_group(required=True)
     choice.add_argument("--base")
     choice.add_argument("--all", action="store_true")
-    choice.add_argument("--none", action="store_true")
     args = parser.parse_args()
+    areas = set(ALL)
     if args.base:
         diff = subprocess.run(["git", "diff", "--name-only", "--no-renames", f"{args.base}...HEAD"],
                               check=True, capture_output=True, text=True).stdout
-        job, areas = affected(diff.splitlines())
-    else:
-        job, areas = args.all, set(ALL) if args.all else set()
-    print(f"mac_job={str(job).lower()}")
+        areas = affected(diff.splitlines())
     for name in ALL:
         print(f"{name}={str(name in areas).lower()}")
 

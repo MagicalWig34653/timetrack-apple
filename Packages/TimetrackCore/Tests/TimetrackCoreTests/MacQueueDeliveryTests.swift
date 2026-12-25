@@ -86,7 +86,10 @@ import Testing
         let model = AppModel(auth: AuthService(secrets: storedSession(), transport: transport))
         model.actionQueue = queue
         await model.restoreIfNeeded()
+        // The first load of the sign-in runs on its own; let it finish, or it could be the one that sends.
         await model.today?.load()
+        await wait { transport.requests(matching: "GET /api/v1/time/timer").count >= 2 }
+        try? await Task.sleep(for: .milliseconds(200))
         await queue.enqueue(.init(command: .stop, queuedAt: .now))
         #expect(transport.requests(matching: stopKey).isEmpty)
         await model.connectivityReturned()

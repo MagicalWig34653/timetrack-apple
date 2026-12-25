@@ -261,7 +261,10 @@ public final class AppModel {
         await revalidate()
     }
 
-    public func connectivityReturned() async {}
+    /// The network is back (Mac): a launch without network retries the sign-in, a signed-in app reloads today. Both send what waits.
+    public func connectivityReturned() async {
+        if phase == .offline { await restoreIfNeeded() } else { await today?.load() }
+    }
 
     /// Re-checks the session and reloads today (launch, app activation, connectivity back). Safe to call often.
     public func revalidate() async {

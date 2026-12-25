@@ -3,32 +3,36 @@ import TimetrackCore
 import TimetrackStores
 import UserNotifications
 
-/// M2: timer actions that run without the stores (notification buttons, leave-stop). Same idempotent queue as iOS: a stable event id,
-/// the end corrected back to the real time when the delivery is late, offline actions wait in the file queue.
+/// M2: timer actions that run without the stores (notification buttons, leave-stop). One queue file for the whole Mac app (the
+/// screens use it through `AppModel.actionQueue`): a stable event id, the end corrected back to the real time when the delivery is
+/// late, offline actions wait in the file and are sent at launch and when the network returns.
 enum MacTimerActions {
     static let queue: TimerActionQueue = {
         let directory = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)) ?? FileManager.default.temporaryDirectory
-        return TimerActionQueue(fileURL: directory.appendingPathComponent("mac-timer-queue.json"), limit: 8)
+        return TimerActionQueue(fileURL: directory.appendingPathComponent("mac-timer-queue.json"), limit: 8, remembersAccount: true)
     }()
 
     static func client() async -> APIClient? {
         await AuthService(secrets: KeychainSecretStore(), transport: URLSessionTransport(timeout: 8)).optimisticClient()
     }
 
+    /// nil = signed out: there is no account the press could belong to, so nothing is stored (as in `TimerControlRunner`).
+    private static func send(_ action: QueuedTimerAction) async -> TimerActionQueue.DrainResult? {
+        guard let client = await client() else { return nil }
+        let result = await queue.send(action, client: client)
+        await MainActor.run { NotificationCenter.default.post(name: .ttTimerChangedExternally, object: nil) }
+        return result
+    }
+
     static func stop(eventId: UUID, at: Date, reason: String, expectedSegmentId: UUID? = nil) async -> LeaveStopResult {
-        await queue.enqueue(QueuedTimerAction(id: eventId, command: .stop, queuedAt: at, correctionReason: reason, expectedSegmentId: expectedSegmentId))
-        guard let client = await client() else { return .queued }
-        let result = await queue.drain(client: client)
-        defer { Task { @MainActor in NotificationCenter.default.post(name: .ttTimerChangedExternally, object: nil) } }
+        guard let result = await send(QueuedTimerAction(id: eventId, command: .stop, queuedAt: at, correctionReason: reason, expectedSegmentId: expectedSegmentId)) else { return .failed }
         if result.delivered > 0 { return .stopped }
         if result.remaining == 0 { return result.dropped > 0 ? .alreadyGone : .stopped }
         return .queued
     }
 
     static func start(kind: SegmentKind) async {
-        await queue.enqueue(QueuedTimerAction(command: .start(kind), queuedAt: .now))
-        if let client = await client() { _ = await queue.drain(client: client) }
-        await MainActor.run { NotificationCenter.default.post(name: .ttTimerChangedExternally, object: nil) }
+        _ = await send(QueuedTimerAction(command: .start(kind), queuedAt: .now))
     }
 }
 

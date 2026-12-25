@@ -30,7 +30,7 @@ struct MenuBarLabel: View {
     }
 
     private var spoken: String {
-        if let started = model.today?.running?.startedAt { return "Timetrack, Timer läuft seit \(started.formatted(date: .omitted, time: .shortened))" }
+        if let started = model.today?.running?.startedAt { return "Timetrack, Timer läuft seit \(started.clockText(in: model.dayCalendar.timeZone))" }
         return "Timetrack, kein Timer"
     }
 }

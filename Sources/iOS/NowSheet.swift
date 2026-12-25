@@ -329,11 +329,10 @@ struct NowSheet: View {
     private func save(_ running: Segment) async {
         busy = true
         defer { busy = false }
-        let note = draftNote.trimmingCharacters(in: .whitespacesAndNewlines)
-        let correction = SegmentCorrection(
-            startedAt: startChanged(running) ? draftStart : nil,
-            note: note != (running.note ?? "") ? note : nil,
-            reason: String(localized: "ux3.sheet.reason", table: "UX3"))
+        var draft = SegmentDraft(segment: running, reasonDefault: String(localized: "ux3.sheet.reason", table: "UX3"))
+        if startChanged(running) { draft.start = draftStart }
+        draft.note = draftNote
+        let correction = draft.correction(for: running)
         noteFocused = false
         if await store.correctRunning(correction) { loadedId = nil; loadDraft() }
     }

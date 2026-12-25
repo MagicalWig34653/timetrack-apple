@@ -46,7 +46,7 @@ struct ActivityView: View {
         .inspector(isPresented: $showRules) { RulesInspector(draft: $ruleDraft).inspectorColumnWidth(min: 260, ideal: 300, max: 380) }
         .sheet(item: $ruleDraft) { draft in RuleEditor(rule: draft) }
         .sheet(item: $applying) { suggestion in
-            ApplySuggestionSheet(suggestion: suggestion, segment: segments.first { $0.id == suggestion.segmentID }, client: model.apiClient) {
+            ApplySuggestionSheet(suggestion: suggestion, segment: segments.first { $0.id == suggestion.segmentID }, zone: calendar.timeZone, client: model.apiClient) {
                 store.dismiss(suggestion.id) // applied: it must not reappear
                 Task { await loadSegments(); await model.today?.load() }
             }
@@ -200,7 +200,7 @@ struct ActivityView: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItemGroup {
             Button { shift(-1) } label: { Label("Vorheriger Tag", systemImage: "chevron.left") }.help("Vorheriger Tag")
-            Text(verbatim: dayTitle).monospacedDigit().frame(minWidth: 120)
+            Text(verbatim: dayTitle(day, calendar: calendar)).monospacedDigit().frame(minWidth: 120)
             Button { shift(1) } label: { Label("Nächster Tag", systemImage: "chevron.right") }.help("Nächster Tag").disabled(day >= calendar.day(for: .now))
             Button("Heute") { day = calendar.day(for: .now) }
         }
@@ -215,11 +215,6 @@ struct ActivityView: View {
                 Button("Alle Aktivitätsdaten löschen…", role: .destructive) { confirmDelete = true }
             } label: { Label("Mehr", systemImage: "ellipsis.circle") }
         }
-    }
-
-    private var dayTitle: String {
-        guard let start = calendar.interval(of: day)?.start else { return day }
-        return start.formatted(Date.FormatStyle(timeZone: calendar.timeZone).weekday(.abbreviated).day().month(.abbreviated))
     }
 
     private func shift(_ days: Int) { if let next = LocalDays.adding(days, to: day) { day = next } }
@@ -329,6 +324,7 @@ private struct RuleEditor: View {
 private struct ApplySuggestionSheet: View {
     let suggestion: ActivitySuggestion
     let segment: Segment?
+    let zone: TimeZone
     let client: APIClient?
     let done: () -> Void
     @Environment(\.dismiss) private var dismiss
@@ -342,7 +338,7 @@ private struct ApplySuggestionSheet: View {
         VStack(spacing: 0) {
             Form {
                 Section {
-                    Text("Betroffener Eintrag: \(segment.map { "\($0.kind.plainName), \($0.startedAt.formatted(date: .omitted, time: .shortened))" } ?? "nicht gefunden")")
+                    Text("Betroffener Eintrag: \(segment.map { "\($0.kind.plainName), \($0.startedAt.clockText(in: zone))" } ?? "nicht gefunden")")
                     Text("Erkannt: \(suggestion.appNames.joined(separator: ", ")) · \(DurationFormat.hoursMinutes(Int(suggestion.seconds)))").foregroundStyle(TT.textSecondary)
                 }
                 Picker("Art", selection: $kind) { ForEach(SegmentKind.selectable, id: \.self) { Text(verbatim: $0.plainName).tag($0) } }
@@ -371,9 +367,10 @@ private struct ApplySuggestionSheet: View {
         guard let segment, let client else { return }
         saving = true
         defer { saving = false }
-        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        let correction = SegmentCorrection(kind: kind != segment.kind ? kind : nil, note: trimmed != (segment.note ?? "") ? trimmed : nil,
-                                           reason: reason.trimmingCharacters(in: .whitespaces))
+        var draft = SegmentDraft(segment: segment, reasonDefault: reason)
+        draft.kind = kind
+        draft.note = note
+        let correction = draft.correction(for: segment)
         do {
             _ = try await client.correctSegment(id: segment.id, correction, ifMatchVersion: segment.version)
             done()

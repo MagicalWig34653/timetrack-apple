@@ -1,5 +1,7 @@
 # Stand der Apple-Apps – 17.10.2026
 
+**5653D152 (25.12.2026):** Doppelte Lösungen iPhone/Mac zusammengelegt: eine Formatierungsdatei (`Sources/Common/Formatters.swift`), eine Korrektur-Regel (`SegmentDraft` in `TimetrackStores`, auch vom „Jetzt“-Blatt und der Mac-„Aktivität“ genutzt). Mac: Uhrzeit in Menüleisten-Ansage und „Vorschlag übernehmen“ folgt jetzt der Zeitzone des Arbeitszeitmodells. Kein TestFlight, **Gerät ungeprüft** (`docs/handoffs/5653D152-apple.md`).
+
 **0591FA72 (25.12.2026):** Toten Code gelöscht (18 Namen ohne Aufruf, dazu `RingLegendSwatch` und vier Texte `ring.*`, die nur an der gelöschten Ring-Legende hingen). Keine sichtbare Änderung, kein TestFlight. Der nie angezeigte Text „keine Rechtsberatung“ (`LegalNotice`) ist mit entfallen.
 
 **75488BA6 (24.12.2026):** Neues Standard-App-Symbol (Zifferblatt mit T; hell, dunkel, getönt), die wählbaren Symbole bleiben. **TestFlight 69 hochgeladen** (VALID, interne Gruppe, „Was testen“ gegengelesen, nichts eingereicht), **Gerät ungeprüft** (`docs/handoffs/75488BA6-apple.md`). `AppIconSwitchTests` lief nicht durch.

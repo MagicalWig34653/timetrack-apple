@@ -24,33 +24,21 @@ struct TimeView: View {
     }
 }
 
-struct EditorRequest: Identifiable {
-    let id = UUID()
-    let segment: Segment?
-    let day: LocalDay
-}
-
 struct SegmentEditor: View {
     let store: TimeListStore
     let segment: Segment?
-    let day: LocalDay
-    /// Q1 (review flow): prefill for an entry without an end, and a prefilled reason for the history.
-    var endDefault: Date?
-    var reasonDefault: String?
     @Environment(\.dismiss) private var dismiss
-
-    @State private var kind: SegmentKind = .work
-    @State private var start = Date.now
-    @State private var end = Date.now
-    @State private var hasEnd = true
-    @State private var note = ""
-    @State private var reason = ""
+    @State private var draft: SegmentDraft
     @State private var saving = false
 
-    private var isEditing: Bool { segment != nil }
-    private var valid: Bool {
-        (!hasEnd || end > start) && (!isEditing || !reason.trimmingCharacters(in: .whitespaces).isEmpty)
+    init(store: TimeListStore, segment: Segment?, day: LocalDay, endDefault: Date? = nil, reasonDefault: String? = nil) {
+        self.store = store
+        self.segment = segment
+        _draft = State(initialValue: segment.map { SegmentDraft(segment: $0, endDefault: endDefault, reasonDefault: reasonDefault) }
+            ?? SegmentDraft(day: day, calendar: store.calendar))
     }
+
+    private var isEditing: Bool { segment != nil }
 
     var body: some View {
         NavigationStack {
@@ -65,25 +53,25 @@ struct SegmentEditor: View {
                         }
                     }
                     FormSection("editor.kind") {
-                        KindSelector(selection: $kind).padding(TT.Space.m)
+                        KindSelector(selection: $draft.kind).padding(TT.Space.m)
                     }
                     FormSection("editor.time") {
-                        DatePicker("editor.start", selection: $start, displayedComponents: [.date, .hourAndMinute])
+                        DatePicker("editor.start", selection: $draft.start, displayedComponents: [.date, .hourAndMinute])
                             .padding(.horizontal, TT.Space.l).padding(.vertical, TT.Space.s)
-                        Toggle("editor.has_end", isOn: $hasEnd).disabled(segment?.endedAt != nil)
+                        Toggle("editor.has_end", isOn: $draft.hasEnd).disabled(segment?.endedAt != nil)
                             .padding(.horizontal, TT.Space.l).padding(.vertical, TT.Space.s)
-                        if hasEnd {
-                            DatePicker("editor.end", selection: $end, displayedComponents: [.date, .hourAndMinute])
+                        if draft.hasEnd {
+                            DatePicker("editor.end", selection: $draft.end, displayedComponents: [.date, .hourAndMinute])
                                 .padding(.horizontal, TT.Space.l).padding(.vertical, TT.Space.s)
                         }
                     }
                     FormSection("editor.note") {
-                        TextField("editor.note", text: $note, axis: .vertical).lineLimit(1...4)
+                        TextField("editor.note", text: $draft.note, axis: .vertical).lineLimit(1...4).accessibilityIdentifier("editor.note")
                             .padding(TT.Space.l)
                     }
                     if isEditing {
                         FormSection("editor.reason", footer: "editor.reason.hint") {
-                            TextField("editor.reason", text: $reason).accessibilityIdentifier("editor.reason").padding(TT.Space.l)
+                            TextField("editor.reason", text: $draft.reason).accessibilityIdentifier("editor.reason").padding(TT.Space.l)
                         }
                     }
                     if let error = store.error { ErrorBanner(message: error.germanDescription, retryTitle: "common.retry") { store.error = nil } }
@@ -96,49 +84,19 @@ struct SegmentEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("common.cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("common.save") { Task { await save() } }.disabled(!valid || saving)
+                    Button("common.save") { Task { await save() } }.disabled(!draft.isValid(for: segment) || saving)
                 }
             }
         }
         // DatePickers show wall-clock time in the work model's zone, like the rest of the app.
         .environment(\.timeZone, store.calendar.timeZone)
-        .onAppear(perform: load)
-    }
-
-    private func load() {
-        store.error = nil
-        if let segment {
-            kind = segment.kind
-            start = segment.startedAt
-            end = segment.endedAt ?? segment.startedAt.addingTimeInterval(3600)
-            hasEnd = segment.endedAt != nil
-            if segment.endedAt == nil, let endDefault { hasEnd = true; end = endDefault }
-            if let reasonDefault, reason.isEmpty { reason = reasonDefault }
-            note = segment.note ?? ""
-        } else {
-            start = store.calendar.instant(day: day, hour: 8, minute: 0) ?? .now
-            end = store.calendar.instant(day: day, hour: 16, minute: 0) ?? .now
-        }
+        .onAppear { store.error = nil }
     }
 
     private func save() async {
         saving = true
         defer { saving = false }
-        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        let ok: Bool
-        if let segment {
-            // Only changed fields are sent; the backend keeps the raw times and adds a revision with the reason.
-            let correction = SegmentCorrection(
-                startedAt: start != segment.startedAt ? start : nil,
-                endedAt: hasEnd && end != segment.endedAt ? end : nil,
-                kind: kind != segment.kind ? kind : nil,
-                note: trimmedNote != (segment.note ?? "") ? trimmedNote : nil,
-                reason: reason.trimmingCharacters(in: .whitespaces))
-            ok = await store.correct(segment, correction)
-        } else {
-            ok = await store.create(SegmentInput(kind: kind, startedAt: start, endedAt: hasEnd ? end : nil, note: trimmedNote.isEmpty ? nil : trimmedNote))
-        }
-        if ok { dismiss() }
+        if await store.save(draft, for: segment) { dismiss() }
     }
 }
 

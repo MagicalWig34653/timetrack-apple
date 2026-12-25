@@ -7,7 +7,6 @@ public enum LocationPermission: String, Sendable, Hashable {
     case notDetermined, denied, restricted, whenInUse, always
 
     /// Region monitoring in the background needs "always".
-    public var allowsBackgroundMonitoring: Bool { self == .always }
 }
 
 public struct LocationStatus: Sendable, Hashable {

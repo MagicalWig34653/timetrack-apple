@@ -261,6 +261,8 @@ public final class AppModel {
         await revalidate()
     }
 
+    public func connectivityReturned() async {}
+
     /// Re-checks the session and reloads today (launch, app activation, connectivity back). Safe to call often.
     public func revalidate() async {
         guard let today, !validating else { return }

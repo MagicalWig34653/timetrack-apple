@@ -106,7 +106,7 @@ public actor TimerActionQueue {
     private(set) var boundAccount: UUID?
 
     /// `fileURL == nil` keeps the queue in memory only (tests).
-    public init(fileURL: URL?, limit: Int = 8) {
+    public init(fileURL: URL?, limit: Int = 8, remembersAccount: Bool = false) {
         self.fileURL = fileURL
         self.limit = limit
         if let fileURL, let data = try? Data(contentsOf: fileURL), let stored = try? JSONCoding.makeDecoder().decode([QueuedTimerAction].self, from: data) {
@@ -177,6 +177,14 @@ public actor TimerActionQueue {
             if entry.attention == nil, excess > 0 { excess -= 1; return false }
             return true
         }
+    }
+
+    /// The one way a press outside the screens (notification button, leaving a place, Live Activity) is sent: stored first, then
+    /// delivered right away; what the server cannot take now stays queued.
+    @discardableResult
+    public func send(_ action: QueuedTimerAction, client: APIClient) async -> DrainResult {
+        enqueue(action)
+        return await drain(client: client)
     }
 
     public func clear() {

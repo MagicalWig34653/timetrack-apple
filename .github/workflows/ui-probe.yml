@@ -1,0 +1,45 @@
+# Temporary: finds the red UI tests quickly (three shards). Not meant to be merged.
+name: UI probe
+
+on:
+  push:
+    branches: [probe/ui-0aa3c550]
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    runs-on: ${{ vars.APPLE_RUNNER || 'xcode-27' }}
+    timeout-minutes: 120
+    env:
+      TZ: Europe/Berlin
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/timetrack-backend
+          path: backend
+      - name: Build backend
+        working-directory: backend
+        run: swift build --product App
+      - name: Build app and UI tests
+        run: |
+          xcodebuild build-for-testing -project Timetrack.xcodeproj -scheme TimetrackIOS \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 -quiet
+      - name: Run UI tests
+        run: |
+          xcrun simctl list devices available | grep -A20 'iOS 27' | head -40
+          python3 scripts/ui-tests.py "$(cd backend && swift build --show-bin-path)/App" "$RUNNER_TEMP/dd" "$RUNNER_TEMP/ui" --shard ${{ matrix.shard }}/3
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ui-probe-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/ui/*.log
+            ${{ runner.temp }}/ui/summary.txt
+            ${{ runner.temp }}/ui/shots

@@ -86,6 +86,8 @@ for offset, items in plans.items():
     if day < today:
         for item in items: seg(day, *item)
 if "--no-today" not in sys.argv:
+    if today == monday:  # on Mondays the current week has no past day; TimeSwipeDeleteTests needs this booking
+        seg(today, "work", "06:00", "07:30", "Updates ausgerollt")
     for item in [("work", "08:00", "12:15", "Planung Sprint"), ("travel", "12:30", "13:00", None), ("school", "13:30", "16:00", "Lernfeld 5")]:
         seg(today, *item)
 

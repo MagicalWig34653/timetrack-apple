@@ -9,6 +9,8 @@
 
 **Tests:** `MacQueueDeliveryTests`; rot mit Platzhaltern (Commit `e1ba565`, CI-Lauf 51703703892: 2 Tests, 5 Befunde).
 
-**Offen (Stand 25.12. 05:12):** Grüner Testlauf und Builds sind noch nicht bestätigt: PR #9 wartet auf GitHub-Runner; lokal lief kein Bau (keine freien Plätze, ab 04:51 Stau-Sperre). Kein Mac-Durchlauf, kein Bild. Erst bei grüner CI zusammenführen.
+**Mac-Durchlauf (26.12.):** Debug-Bau der Mac-App als Wegwerf-Kopie (Schlüsselbund und Warteschlangen-Pfad durch Dateien ersetzt; ohne Aktivitätserfassung, Orte, Kurzbefehl; kein sichtbares Fenster), Wegwerf-Backend mit erfundenen Konten. Protokoll `docs/screenshots/973F1DD2/run.log`: Start/Stopp mit Netz; offline gestoppt, Neustart, Netz zurück (Ende = Druckzeit); offline gestartet, beim nächsten App-Start gesendet; anderes Konto sendet nichts.
 
-**Ungeprüft:** echtes Gerät; echtes Ab- und Anschalten des Netzes (den `NWPathMonitor` selbst löst kein Test aus).
+**Ungeprüft:** echtes Gerät; echtes Ab- und Anschalten des Netzes (der Durchlauf ruft `connectivityReturned()` selbst auf, den `NWPathMonitor` löst nichts aus); Klick auf eine echte Mitteilung (aufgerufen wurde die Funktion dahinter); Menüleisten-Ansicht.
+
+**Nebenbefund:** In den Bildschirmfotos ohne sichtbares Fenster fehlt links der Bereich des laufenden Timers (Bilder 1 und 4). Ursache nicht geklärt, vermutlich die Aufnahmeart; an Ansichten wurde nichts geändert.

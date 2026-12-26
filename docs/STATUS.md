@@ -1,6 +1,6 @@
 # Stand der Apple-Apps – 17.10.2026
 
-**CI-Sparregeln 44922F36 (25.12.2026):** Ein Mac-Job statt sechs; Entwürfe nur für betroffene Bereiche, reine Doku-PRs ohne Lauf, veraltete Läufe werden abgebrochen. Keine App-Änderung.
+**CI-Sparregeln 44922F36 (25.12.2026):** Ein Mac-Job statt sechs; Entwürfe nur für betroffene Bereiche, reine Doku-Stände (PR und main) ohne Lauf, veraltete Läufe werden abgebrochen. Keine App-Änderung.
 
 **973F1DD2 (25.12.2026):** Mac: ein Sendeweg für Start/Stopp aus der Warteschlange; Wartendes geht beim App-Start und bei Netzrückkehr raus und trägt das Konto, auch nach Neustart ohne Netz. Keine sichtbare Änderung, kein TestFlight. Zusammengeführt mit PR #9 (nur bei grüner CI); Mac-Durchlauf mit Wegwerf-Backend: `docs/screenshots/973F1DD2/`. **Ungeprüft: echtes Gerät, echtes Trennen des Netzes** (`docs/handoffs/973F1DD2-apple.md`).
 

@@ -9,13 +9,15 @@ name: CI
 # One Mac job instead of one per check: the runners are shared by the whole account, so every queued job costs a wait.
 # There is deliberately no separate planning job, it would queue on its own before the Mac job could.
 # Main, ci/** branches and ready pull requests run everything. Draft pull requests run only what the change touches
-# (scripts/ci-areas.py); a draft cannot be merged. Pull requests with only documentation start nothing.
+# (scripts/ci-areas.py); a draft cannot be merged. Documentation-only changes start nothing.
 on:
   push:
     branches: [main, 'ci/**']  # ci/<name>: a full run for a branch without a pull request
+    # Documentation is read by no step, so it takes no Mac, on main either.
+    paths-ignore: &docs ['docs/**', '**.md', LICENSE, .gitignore, .github/CODEOWNERS, '.github/ISSUE_TEMPLATE/**']
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore: ['docs/**', '**.md', LICENSE, .gitignore, .github/CODEOWNERS, '.github/ISSUE_TEMPLATE/**']
+    paths-ignore: *docs
   workflow_dispatch:
 
 permissions:

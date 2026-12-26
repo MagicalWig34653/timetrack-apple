@@ -193,11 +193,12 @@ def prepare(udid):
 
 
 def xcodebuild(udid, derived, tests, env, log):
+    bundle = log.with_name(f"{log.stem}-{env.get('TT_A8_PHASE', 'run')}.xcresult")
     command = ["xcodebuild", "test-without-building", "-project", str(ROOT / "Timetrack.xcodeproj"),
                "-scheme", "TimetrackIOS", "-destination", f"platform=iOS Simulator,id={udid}",
                "-derivedDataPath", str(derived), "-collect-test-diagnostics", "never",
                "-parallel-testing-enabled", "NO", "-test-timeouts-enabled", "YES",
-               "-maximum-test-execution-time-allowance", "600"]
+               "-maximum-test-execution-time-allowance", "600", "-resultBundlePath", str(bundle)]
     command += [f"-only-testing:{BUNDLE}/{test}" for test in tests]
     with open(log, "a") as out:
         try:
@@ -205,6 +206,13 @@ def xcodebuild(udid, derived, tests, env, log):
                                   stdout=out, stderr=subprocess.STDOUT, timeout=900 + 300 * len(tests)).returncode
         except subprocess.TimeoutExpired:
             return 124
+
+
+def export_failures(outdir, label):
+    """Screenshots and view hierarchies of a failed run, readable without Xcode."""
+    for bundle in outdir.glob(f"{label}-*.xcresult"):
+        subprocess.run(["xcrun", "xcresulttool", "export", "attachments", "--path", str(bundle), "--only-failures",
+                        "--output-path", str(outdir / "failures" / label)], capture_output=True)
 
 
 def results(log):
@@ -286,6 +294,7 @@ def main():
             print(f"       {item}", flush=True)
             summary.append(f"       {item}")
         if bad:
+            export_failures(outdir, label)
             errors = [l for l in log.read_text(errors="replace").splitlines() if re.search(r"error:|runner error", l)]
             print("\n".join(errors[:15]), flush=True)
     (outdir / "summary.txt").write_text("\n".join(summary) + "\n")

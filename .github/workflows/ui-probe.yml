@@ -34,7 +34,12 @@ jobs:
       - name: Run UI tests
         run: |
           xcrun simctl list devices available | grep -A20 'iOS 27' | head -40
-          python3 scripts/ui-tests.py "$(cd backend && swift build --show-bin-path)/App" "$RUNNER_TEMP/dd" "$RUNNER_TEMP/ui" --shard ${{ matrix.shard }}/3
+          python3 scripts/ui-tests.py "$(cd backend && swift build --show-bin-path)/App" "$RUNNER_TEMP/dd" "$RUNNER_TEMP/ui" --only overwork appearance parity vacation-v3 planning-area push-feeds week-vacation automation-visit review focus smoke h3 accent planning-flow time-calendar suggestions-1 plan-blocks --shard ${{ matrix.shard }}/3
+      - name: Crash reports
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ui/crashes"
+          cp "$HOME"/Library/Logs/DiagnosticReports/Timetrack*.ips "$RUNNER_TEMP/ui/crashes/" 2>/dev/null || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -42,4 +47,6 @@ jobs:
           path: |
             ${{ runner.temp }}/ui/*.log
             ${{ runner.temp }}/ui/summary.txt
-            ${{ runner.temp }}/ui/shots
+            ${{ runner.temp }}/ui/failures
+            ${{ runner.temp }}/ui/crashes
+      

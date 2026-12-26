@@ -13,4 +13,4 @@
 
 **Ungeprüft:** echtes Gerät; echtes Ab- und Anschalten des Netzes (der Durchlauf ruft `connectivityReturned()` selbst auf, den `NWPathMonitor` löst nichts aus); Klick auf eine echte Mitteilung (aufgerufen wurde die Funktion dahinter); Menüleisten-Ansicht.
 
-**Nebenbefund:** In den Bildschirmfotos ohne sichtbares Fenster fehlt links der Bereich des laufenden Timers (Bilder 1 und 4). Ursache nicht geklärt, vermutlich die Aufnahmeart; an Ansichten wurde nichts geändert.
+**Bilder:** hell und dunkel in `docs/screenshots/973F1DD2/`, aufgenommen über den Fensterserver (`CGWindowListCreateImage`) von einem Fenster außerhalb aller Bildschirme. Der erste Satz Bilder (`cacheDisplay`) zeichnete die Glasfläche des Timers nicht mit, bei laufendem Timer fehlte die linke Hälfte; die App selbst zeigt sie vollständig. Für Bildschirmfotos mit Glasflächen deshalb nie `cacheDisplay`.

@@ -2,6 +2,8 @@
 
 **CI-Sparregeln 44922F36 (25.12.2026):** Ein Mac-Job statt sechs; Entwürfe nur für betroffene Bereiche, reine Doku-PRs ohne Lauf, veraltete Läufe werden abgebrochen. Keine App-Änderung.
 
+**973F1DD2 (25.12.2026):** Mac: ein Sendeweg für Start/Stopp aus der Warteschlange; Wartendes geht beim App-Start und bei Netzrückkehr raus und trägt das Konto, auch nach Neustart ohne Netz. Keine sichtbare Änderung, kein TestFlight. Zusammengeführt mit PR #9 (nur bei grüner CI); Mac-Durchlauf mit Wegwerf-Backend: `docs/screenshots/973F1DD2/`. **Ungeprüft: echtes Gerät, echtes Trennen des Netzes** (`docs/handoffs/973F1DD2-apple.md`).
+
 **0591FA72 (25.12.2026):** Toten Code gelöscht (18 Namen ohne Aufruf, dazu `RingLegendSwatch` und vier Texte `ring.*`, die nur an der gelöschten Ring-Legende hingen). Keine sichtbare Änderung, kein TestFlight. Der nie angezeigte Text „keine Rechtsberatung“ (`LegalNotice`) ist mit entfallen.
 
 **75488BA6 (24.12.2026):** Neues Standard-App-Symbol (Zifferblatt mit T; hell, dunkel, getönt), die wählbaren Symbole bleiben. **TestFlight 69 hochgeladen** (VALID, interne Gruppe, „Was testen“ gegengelesen, nichts eingereicht), **Gerät ungeprüft** (`docs/handoffs/75488BA6-apple.md`). `AppIconSwitchTests` lief nicht durch.

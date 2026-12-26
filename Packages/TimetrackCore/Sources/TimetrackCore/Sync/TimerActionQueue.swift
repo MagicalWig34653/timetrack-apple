@@ -103,12 +103,17 @@ public actor TimerActionQueue {
     private(set) var entries: [QueuedTimerAction]
     private var draining = false
     /// X4: the account whose session this process uses right now (set by `bind`, cleared by `release`).
-    private(set) var boundAccount: UUID?
+    private(set) var boundAccount: UUID? { didSet { persistAccount() } }
+    private let accountURL: URL?
 
     /// `fileURL == nil` keeps the queue in memory only (tests).
-    public init(fileURL: URL?, limit: Int = 8) {
+    /// `remembersAccount` (Mac: one process, one stored session) keeps the bound account next to the file, so a press made after a
+    /// restart without network still carries its account.
+    public init(fileURL: URL?, limit: Int = 8, remembersAccount: Bool = false) {
         self.fileURL = fileURL
         self.limit = limit
+        accountURL = remembersAccount ? fileURL?.appendingPathExtension("account") : nil
+        boundAccount = accountURL.flatMap { try? String(contentsOf: $0, encoding: .utf8) }.flatMap(UUID.init(uuidString:))
         if let fileURL, let data = try? Data(contentsOf: fileURL), let stored = try? JSONCoding.makeDecoder().decode([QueuedTimerAction].self, from: data) {
             entries = Self.trimmed(stored, limit: limit)
         } else {
@@ -176,6 +181,26 @@ public actor TimerActionQueue {
         return entries.filter { entry in
             if entry.attention == nil, excess > 0 { excess -= 1; return false }
             return true
+        }
+    }
+
+    /// The one way a press outside the screens (Mac notification buttons
+    /// including the leave-stop question, Live Activity) is sent: stored first, then
+    /// delivered right away; what the server cannot take now stays queued. `afterStoring` runs between the two (widgets).
+    /// Callers pass the client of the stored session and queue nothing without one (X4).
+    @discardableResult
+    public func send(_ action: QueuedTimerAction, client: APIClient, afterStoring: (@Sendable () async -> Void)? = nil) async -> DrainResult {
+        enqueue(action)
+        await afterStoring?()
+        return await drain(client: client)
+    }
+
+    private func persistAccount() {
+        guard let accountURL else { return }
+        if let boundAccount {
+            try? Data(boundAccount.uuidString.utf8).write(to: accountURL, options: .atomic)
+        } else {
+            try? FileManager.default.removeItem(at: accountURL)
         }
     }
 

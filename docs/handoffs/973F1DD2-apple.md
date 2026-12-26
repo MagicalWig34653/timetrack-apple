@@ -3,7 +3,7 @@
 **Schon vorher erledigt (72ADCBE9):** Die Mac-App nutzt ihre Warteschlange auch für die Knöpfe in Fenster und Menüleiste, bindet sie beim Anmelden ans Konto und sendet Wartendes, wenn sie beim Start den Server erreicht.
 
 **Jetzt:**
-- `TimerActionQueue.send` ist der gemeinsame Weg für Mitteilungs-Knopf/„Stopp beim Verlassen“ (Mac) und Live Activity (`TimerControlRunner`). Ohne gespeicherte Sitzung wird nichts gespeichert (vorher am Mac doch; der Eintrag ging an das nächste Konto).
+- `TimerActionQueue.send` ist der gemeinsame Weg für Mitteilungs-Knopf/„Stopp beim Verlassen“ (Mac) und Live Activity (`TimerControlRunner`); „Stopp beim Verlassen“ am iPhone nutzt weiter eigenes `enqueue`/`drain` (`LeaveStopActions.swift`). Ohne gespeicherte Sitzung wird nichts gespeichert (vorher am Mac doch; der Eintrag ging an das nächste Konto).
 - Netzrückkehr am Mac: `NWPathMonitor` → `AppModel.connectivityReturned()` (ohne Netz gestartet: anmelden und senden; angemeldet: neu laden und senden).
 - Die Mac-Warteschlange merkt sich das Konto neben der Datei (`mac-timer-queue.json.account`). iOS unverändert.
 

@@ -1,5 +1,7 @@
 # Stand der Apple-Apps – 17.10.2026
 
+**CI-Sparregeln 44922F36 (25.12.2026):** Ein Mac-Job statt sechs; Entwürfe nur für betroffene Bereiche, reine Doku-PRs ohne Lauf, veraltete Läufe werden abgebrochen. Keine App-Änderung.
+
 **973F1DD2 (25.12.2026):** Mac: ein Sendeweg für Start/Stopp aus der Warteschlange; Wartendes geht beim App-Start und bei Netzrückkehr raus und trägt das Konto, auch nach Neustart ohne Netz. Keine sichtbare Änderung, kein TestFlight, **noch nicht zusammengeführt (PR #9, CI offen), Mac-Durchlauf und Gerät ungeprüft** (`docs/handoffs/973F1DD2-apple.md`).
 
 **0591FA72 (25.12.2026):** Toten Code gelöscht (18 Namen ohne Aufruf, dazu `RingLegendSwatch` und vier Texte `ring.*`, die nur an der gelöschten Ring-Legende hingen). Keine sichtbare Änderung, kein TestFlight. Der nie angezeigte Text „keine Rechtsberatung“ (`LegalNotice`) ist mit entfallen.

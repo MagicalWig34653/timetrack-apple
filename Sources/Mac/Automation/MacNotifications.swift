@@ -133,7 +133,8 @@ final class MacNotifications: NSObject, UNUserNotificationCenterDelegate, Sendab
                 let engine = await MainActor.run { MacAutomationRuntime.shared.engine }
                 switch result {
                 case .stopped: await engine.recordLeaveAnswer(placeName: place, decision: .leaveStopped, detail: "Timer gestoppt um \(clock)")
-                case .queued, .failed: await engine.recordLeaveAnswer(placeName: place, decision: .leaveStopQueued, detail: "Stopp um \(clock) wartet auf Verbindung")
+                case .failed: break // signed out: nothing was stored, so nothing waits
+                case .queued: await engine.recordLeaveAnswer(placeName: place, decision: .leaveStopQueued, detail: "Stopp um \(clock) wartet auf Verbindung")
                 case .alreadyGone: await engine.recordLeaveAnswer(placeName: place, decision: .leaveNoTimer, detail: "Kein Timer läuft")
                 }
             }

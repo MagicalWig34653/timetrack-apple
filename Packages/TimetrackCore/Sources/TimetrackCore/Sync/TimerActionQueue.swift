@@ -184,7 +184,8 @@ public actor TimerActionQueue {
         }
     }
 
-    /// The one way a press outside the screens (notification button, leaving a place, Live Activity) is sent: stored first, then
+    /// The one way a press outside the screens (Mac notification buttons
+    /// including the leave-stop question, Live Activity) is sent: stored first, then
     /// delivered right away; what the server cannot take now stays queued. `afterStoring` runs between the two (widgets).
     /// Callers pass the client of the stored session and queue nothing without one (X4).
     @discardableResult

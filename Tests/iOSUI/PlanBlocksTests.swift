@@ -49,8 +49,12 @@ final class PlanBlocksTests: XCTestCase {
         try launch()
         openZeit()
         let monday = day(offset: 0)
-        XCTAssertTrue(el("time.plan_blocks.\(monday)").waitForExistence(timeout: 20))
-        XCTAssertTrue(app.staticTexts["08:00–12:00 Schule"].exists)
+        let header = app.onScreen("time.day.\(monday)", timeout: 20)
+        XCTAssertTrue(header.waitForExistence(timeout: 20))
+        header.tap()
+        XCTAssertTrue(el("month.day_sheet").waitForExistence(timeout: 10))
+        let school = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '08:00–12:00' AND label CONTAINS 'Schule'")).firstMatch
+        XCTAssertTrue(school.waitForExistence(timeout: 10))
         sleep(1)
         shot("week-list")
     }

@@ -12,6 +12,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -25,6 +26,10 @@ BUNDLE = "TimetrackIOSUITests"
 DEVICES = {"iphone": "iPhone 18 Pro", "ipad": "iPad Pro 11-inch (M5)"}
 # Skips the test decides by itself for reasons outside the app. Anything else that skips is a failure.
 SKIPS = {"FocusFilterTests/testFilterListedInSystemSettings"}  # the simulator may have no Focus settings
+
+
+# The simulator could not start the app or the test runner; the tests themselves did not run.
+LAUNCH_HICCUP = re.compile(r"does not have a process ID|Failed to install or launch the test runner")
 
 
 def run(label, tests, seed=None, device="iphone", env=None):
@@ -77,7 +82,7 @@ PLAN = [
     run("automation-visit", "AutomationVisitOrderTests", "cx1 direct --no-today"),
     run("void-segment", "VoidSegmentTests", "cx1"),
     run("void-title", "VoidSheetTitleTests", "review"),
-    run("review", "ReviewTests", "review"),
+    run("review", "ReviewTests", "q1"),
     run("suggestions-1", "SuggestionsTrashTests/testSuggestionsAdjustAndAccept", "sg1"),
     run("suggestions-2", "SuggestionsTrashTests/testCancelledBinRestoreConflictAndPurge", "sg1"),
     run("suggestions-3", "SuggestionsTrashTests/testCancelledBulkSelectionRestoreAndPurge", "sg1"),
@@ -129,6 +134,8 @@ class Server:
         script = {"throwaway": "seed-throwaway.py", "offline": "seed-throwaway.py", "accent": "seed-throwaway.py",
                   "reauth": "seed-throwaway.py", "vacation": "seed-throwaway.py", "attachments": "seed-throwaway.py"
                   }.get(name, f"seed-{name}.py")
+        if name == "vacation":
+            flags = ["--fixed-vacation"]
         if name == "offline":
             flags, port = ["--no-today"], port + 1300  # latency-proxy.py wants ports >= 19800
         output = self.seed(script, str(binary), str(work), str(port), *flags)
@@ -136,7 +143,7 @@ class Server:
         self.pids.append(int((work / "pid").read_text()))
         server, cookie = self.env["TT_DEV_SERVER"], self.env["TT_DEV_COOKIE"]
         if name in ("vacation", "attachments"):
-            self.seed("seed-vacation-v3.py", server, cookie)
+            self.seed("seed-vacation-v3.py", server, cookie, *flags)
         if name == "attachments":
             files = work / "files"
             self.seed("seed-ab1.py", server, cookie, str(files))
@@ -189,6 +196,7 @@ def prepare(udid):
     simctl("bootstatus", udid)
     simctl("uninstall", udid, APP_ID, check=False)
     simctl("keychain", udid, "reset", check=False)
+    simctl("privacy", udid, "grant", "location-always", APP_ID, check=False)
     simctl("ui", udid, "appearance", "light")
 
 
@@ -255,30 +263,37 @@ def main():
         shots = outdir / "shots" / label
         shots.mkdir(parents=True, exist_ok=True)
         log = outdir / f"{label}.log"
-        log.write_text("")
         expected = expand(entry["tests"], found)
-        server = None
-        try:
-            udid = udids.setdefault(entry["device"], pick_device(DEVICES[entry["device"]]))
-            prepare(udid)
-            server = Server(binary, work, entry["seed"], 18600 + number * 3)
-            env = {**server.env, **entry["env"], "TT_SHOT_DIR": str(shots), "TT_SHOT_PREFIX": label}
-            if "TT_PLACE_ID" in env:  # the visit test expects the simulator to stand at the seeded place
-                simctl("location", udid, "set", "51.48,11.97")
-            if entry["seed"] == "accent":  # two phases; the second starts without the app's local settings
-                code = xcodebuild(udid, derived, entry["tests"], {**env, "TT_A8_PHASE": "change"}, log)
-                simctl("uninstall", udid, APP_ID, check=False)
-                code = xcodebuild(udid, derived, entry["tests"], {**env, "TT_A8_PHASE": "verify"}, log) or code
-            else:
-                code = xcodebuild(udid, derived, entry["tests"], env, log)
-            states = results(log)
-        except Exception as error:  # a broken seed or simulator fails this run, the others still report
-            code, states = 1, {}
-            with open(log, "a") as out:
-                out.write(f"\nrunner error: {error}\n")
-        finally:
-            if server:
-                server.stop()
+        for attempt in (1, 2):
+            log.write_text("")
+            server = None
+            try:
+                udid = udids.setdefault(entry["device"], pick_device(DEVICES[entry["device"]]))
+                prepare(udid)
+                server = Server(binary, work, entry["seed"], 18600 + number * 3)
+                env = {**server.env, **entry["env"], "TT_SHOT_DIR": str(shots), "TT_SHOT_PREFIX": label}
+                if "TT_PLACE_ID" in env:  # the visit test expects the simulator to stand at the seeded place
+                    simctl("location", udid, "set", "51.48,11.97")
+                if entry["seed"] == "accent":  # two phases; the second starts without the app's local settings
+                    code = xcodebuild(udid, derived, entry["tests"], {**env, "TT_A8_PHASE": "change"}, log)
+                    simctl("uninstall", udid, APP_ID, check=False)
+                    code = xcodebuild(udid, derived, entry["tests"], {**env, "TT_A8_PHASE": "verify"}, log) or code
+                else:
+                    code = xcodebuild(udid, derived, entry["tests"], env, log)
+                states = results(log)
+            except Exception as error:  # a broken seed or simulator fails this run, the others still report
+                code, states = 1, {}
+                with open(log, "a") as out:
+                    out.write(f"\nrunner error: {error}\n")
+            finally:
+                if server:
+                    server.stop()
+            if attempt == 2 or not LAUNCH_HICCUP.search(log.read_text(errors="replace")):
+                break
+            log.rename(outdir / f"{label}-launch-failed.log")
+            print(f"retry {label}: the simulator did not launch", flush=True)
+            for bundle in outdir.glob(f"{label}-*.xcresult"):
+                shutil.rmtree(bundle)
         bad = []
         for test in expected:
             state = states.get(test, "no result")

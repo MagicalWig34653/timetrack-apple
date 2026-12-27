@@ -58,7 +58,13 @@ if isinstance(session, dict) and session.get("csrfToken"): csrf = session["csrfT
 
 berlin = ZoneInfo("Europe/Berlin")
 today = dt.datetime.now(berlin).date()
-call("POST", "/work-models", {"validFrom": (today - dt.timedelta(days=today.weekday() + 7)).isoformat(), "timezone": "Europe/Berlin", "weeklyTargetSeconds": 38 * 3600 + 1800,
+# --fixed-vacation pins the absences to September of this year, so the counted days do not depend on the run date.
+fixed = None
+if "--fixed-vacation" in sys.argv:
+    fixed = dt.date(today.year, 9, 1) + dt.timedelta(days=(7 - dt.date(today.year, 9, 1).weekday()) % 7)
+# The work model starts one week before the reference week: absences before it count zero days.
+valid_from = (fixed or today - dt.timedelta(days=today.weekday())) - dt.timedelta(days=7)
+call("POST", "/work-models", {"validFrom": valid_from.isoformat(), "timezone": "Europe/Berlin", "weeklyTargetSeconds": 38 * 3600 + 1800,
                               "workdays": [1, 2, 3, 4, 5], "roundingEnabled": True, "roundingMinutes": 15})
 call("PUT", "/vacation/settings", {"region": "DE-ST", "annualEntitlementHalfDays": 60, "carryOver": {}, "carryOverExpiry": None}) if False else None
 
@@ -92,9 +98,10 @@ if "--no-today" not in sys.argv:
         seg(today, *item)
 
 year = today.year
+monday = fixed or monday
 nxt = monday + dt.timedelta(days=21)
 for kind, start, end, status in [("vacation", nxt, nxt + dt.timedelta(days=4), "approved"), ("sick", monday - dt.timedelta(days=20), monday - dt.timedelta(days=19), "taken"),
-                                 ("vacation", monday + dt.timedelta(days=60), monday + dt.timedelta(days=67), "planned"),
+                                 ("vacation", monday + dt.timedelta(days=60), monday + dt.timedelta(days=66 if fixed else 67), "planned"),
                                  ("excused", monday - dt.timedelta(days=40), monday - dt.timedelta(days=40), "taken")]:
     try: call("POST", "/absences", {"kind": kind, "startDate": start.isoformat(), "endDate": end.isoformat(), "status": status})
     except SystemExit as error: print("absence skipped:", error, file=sys.stderr)

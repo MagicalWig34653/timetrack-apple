@@ -87,7 +87,7 @@ final class PlanningFlowTests: XCTestCase {
         }
         sleep(1)
         shot("daysheet-sick")
-        if el("daysheet.done").exists { el("daysheet.done").tap() }
+        app.closeDaySheet()
 
         // 4) Custom day.
         el("day.\(day(4))").tap()
@@ -102,7 +102,7 @@ final class PlanningFlowTests: XCTestCase {
         sleep(1)
         XCTAssertTrue(el("day.\(day(4))").label.contains("Brückentag"), "cell label: \(el("day.\(day(4))").label)")
         shot("calendar-custom")
-        if el("daysheet.done").exists { el("daysheet.done").tap() }
+        app.closeDaySheet()
 
         // 5) Edit the vacation (note), then cancel it.
         el("day.\(day(1))").tap()
@@ -127,7 +127,7 @@ final class PlanningFlowTests: XCTestCase {
         XCTAssertTrue(el("absence.cancel").waitForNonExistence(timeout: 10))
         sleep(1)
         XCTAssertFalse(el("day.\(day(1))").label.contains("Urlaub"), "vacation still shown after cancel")
-        if el("daysheet.done").exists { el("daysheet.done").tap() }
+        app.closeDaySheet()
 
         // 6) Re-create one vacation so the Urlaub tab has data, then look at it.
         if !el("day.\(day(7))").exists { app.buttons["calendar.next"].tap() }
@@ -137,7 +137,7 @@ final class PlanningFlowTests: XCTestCase {
         XCTAssertTrue(el("absence.save").waitForExistence(timeout: 5))
         el("absence.save").tap()
         XCTAssertTrue(el("absence.save").waitForNonExistence(timeout: 10))
-        if el("daysheet.done").exists { el("daysheet.done").tap() }
+        app.closeDaySheet()
         shot("calendar-final")
 
         open("Urlaub", "vacation")

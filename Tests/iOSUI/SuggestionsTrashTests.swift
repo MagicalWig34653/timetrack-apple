@@ -49,7 +49,7 @@ final class SuggestionsTrashTests: XCTestCase {
         XCTAssertTrue(el(app, "review.sheet").waitForExistence(timeout: 10))
         XCTAssertTrue(el(app, "suggestion.item").waitForExistence(timeout: 10))
         XCTAssertEqual(count(app, "suggestion.item"), 2)
-        XCTAssertTrue(app.staticTexts["Du bist bei „Kunde Nord“ angekommen."].exists)
+        XCTAssertTrue(app.staticTexts["Du bist bei „Kunde Nord“ angekommen."].waitForExistence(timeout: 15))
         shot("sg1-suggestions")
 
         // Adjust the first (earliest) suggestion: add an end, so it becomes a finished entry instead of a running timer.

@@ -66,8 +66,8 @@ final class AppIconSwitchTests: XCTestCase {
             element.exists && element.isHittable
                 && element.frame.minY > window.minY + 140 && element.frame.maxY < window.maxY - 130
         }
-        for _ in 0..<6 where !visible() { app.swipeUp() }
-        for _ in 0..<12 where !visible() { app.swipeDown() }
+        for _ in 0..<10 where !visible() { app.swipeUp(velocity: .slow) }
+        for _ in 0..<20 where !visible() { app.swipeDown(velocity: .slow) }
         XCTAssertTrue(visible(), "\(element) not reachable")
     }
 

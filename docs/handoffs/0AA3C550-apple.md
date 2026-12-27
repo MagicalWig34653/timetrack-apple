@@ -13,6 +13,8 @@
 - Standort-Test: Ankunft kam, bevor der Ort geladen war; der Test startet die App jetzt einmal vorab.
 - Mitteilungs-Nachfragen: erschienen auf dem frisch gestarteten Simulator nicht; diese Gruppen laufen zuletzt.
 - PDF-Vorschau: Schließen-Knopf kommt verzögert (`closeQuickLook`).
+- Erster App-Start nach der Installation scheitert vereinzelt („no process ID“, Zeitüberschreitung): die Gruppe läuft einmal neu, vorher startet `ui-tests.py` die App außerhalb des Tests.
+- Wegwerf-Backend: `App bootstrap-admin` bricht vereinzelt ab (SIGTRAP, Fehler aus `main` geworfen); `seed-throwaway.py` versucht es bis zu dreimal. Ursache im Backend offen.
 
 ## Ungeprüft
 Echtes Gerät. Kein TestFlight.

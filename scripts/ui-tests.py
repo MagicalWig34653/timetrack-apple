@@ -29,7 +29,8 @@ SKIPS = {"FocusFilterTests/testFilterListedInSystemSettings"}  # the simulator m
 
 
 # The simulator could not start the app or the test runner; the tests themselves did not run.
-LAUNCH_HICCUP = re.compile(r"does not have a process ID|Failed to install or launch the test runner")
+LAUNCH_HICCUP = re.compile(r"does not have a process ID|Failed to install or launch the test runner"
+                           r"|Timed out while launching application via Xcode")
 
 
 def run(label, tests, seed=None, device="iphone", env=None):
@@ -196,7 +197,7 @@ def pick_device(name):
 BOOTED = set()
 
 
-def prepare(udid, derived):
+def prepare(udid, derived, warm_up=False):
     """Boot and reset what a previous run may have left behind."""
     # One simulator at a time: a second booted one only takes memory from the CI Mac.
     for other in BOOTED - {udid}:
@@ -214,6 +215,10 @@ def prepare(udid, derived):
     simctl("install", udid, str(derived / "Build" / "Products" / "Debug-iphonesimulator" / "Timetrack.app"), check=False)
     simctl("privacy", udid, "grant", "location-always", APP_ID, check=False)
     simctl("ui", udid, "appearance", "light")
+    if warm_up:  # CI: the first launch after an install can fail twice in a row; take it outside the test
+        simctl("launch", udid, APP_ID, check=False)
+        time.sleep(30)
+        simctl("terminate", udid, APP_ID, check=False)
 
 
 def xcodebuild(udid, derived, tests, env, log):
@@ -285,7 +290,7 @@ def main():
             server = None
             try:
                 udid = udids.setdefault(entry["device"], pick_device(DEVICES[entry["device"]]))
-                prepare(udid, derived)
+                prepare(udid, derived, warm_up=attempt > 1)
                 server = Server(binary, work, entry["seed"], 18600 + number * 3)
                 env = {**server.env, **entry["env"], "TT_SHOT_DIR": str(shots), "TT_SHOT_PREFIX": label}
                 if "TT_PLACE_ID" in env:  # the visit test expects the simulator to stand at the seeded place

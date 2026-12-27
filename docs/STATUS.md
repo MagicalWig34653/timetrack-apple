@@ -1,5 +1,7 @@
 # Stand der Apple-Apps – 17.10.2026
 
+**0AA3C550 (27.12.2026):** Die iOS-Oberflächentests (`Tests/iOSUI`) laufen jetzt in der CI: drei Teile neben den Prüfschritten, jede Gruppe mit frischem Wegwerf-Backend (`scripts/ui-tests.py`), auf `main`, `ci/**` und fertigen PRs mit iPhone-Änderung; Entwürfe nie. Kein Test gestrichen. Dabei zwei App-Fehler behoben: Der Wochenplaner blieb nach der Wahl einer Woche in „Arbeitszeitplanung“ leer, und die Wochenpfeile wirkten im Planer nicht (`docs/handoffs/0AA3C550-apple.md`). Kein TestFlight.
+
 **CI-Sparregeln 44922F36 (25.12.2026):** Ein Mac-Job statt sechs; Entwürfe nur für betroffene Bereiche, reine Doku-Stände (PR und main) ohne Lauf, veraltete Läufe werden abgebrochen. Keine App-Änderung.
 
 **973F1DD2 (25.12.2026):** Mac: ein Sendeweg für Start/Stopp aus der Warteschlange; Wartendes geht beim App-Start und bei Netzrückkehr raus und trägt das Konto, auch nach Neustart ohne Netz. Keine sichtbare Änderung, kein TestFlight. Zusammengeführt mit PR #9 (nur bei grüner CI); Mac-Durchlauf mit Wegwerf-Backend: `docs/screenshots/973F1DD2/`. **Ungeprüft: echtes Gerät, echtes Trennen des Netzes** (`docs/handoffs/973F1DD2-apple.md`).

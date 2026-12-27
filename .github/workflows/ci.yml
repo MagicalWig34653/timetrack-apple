@@ -33,8 +33,6 @@ jobs:
     name: Drift check, packages and builds
     runs-on: ${{ vars.APPLE_RUNNER || 'xcode-27' }}
     timeout-minutes: 60
-    outputs:
-      ui: ${{ steps.areas.outputs.ui }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -50,12 +48,6 @@ jobs:
           args=(--all)
           if [ "$DRAFT" = true ]; then args=(--base "origin/$BASE"); fi
           python3 -I scripts/ci-areas.py "${args[@]}" | tee -a "$GITHUB_OUTPUT"
-          # The UI tests take hours, so ready pull requests run them only when the iPhone app is affected; main and
-          # ci/** always do, drafts never.
-          ui=true
-          if [ "$DRAFT" = true ]; then ui=false; fi
-          if [ "$DRAFT" = false ]; then ui=$(python3 -I scripts/ci-areas.py --base "origin/$BASE" | sed -n 's/^ios=//p'); fi
-          echo "ui=$ui" | tee -a "$GITHUB_OUTPUT"
           python3 -I scripts/ui-tests.py --check
       # Pinned: runner images ship different Homebrew versions, and a newer XcodeGen writes the project differently.
       # Update version and checksum together with a regenerated project.
@@ -109,44 +101,60 @@ jobs:
             -destination "generic/platform=watchOS Simulator" -derivedDataPath "$RUNNER_TEMP/derived-watch" \
             CODE_SIGNING_ALLOWED=NO build
 
-  # The simulator tests against a throwaway backend with invented data. Two shards, because the account shares few Macs
-  # and one job would take about four hours.
+  # The simulator tests against a throwaway backend with invented data. Three shards, about an hour and a quarter each.
+  # They do not wait for the checks (that would add up to an hour to every full run), so each shard decides by itself
+  # whether it has anything to do: main and ci/** always, ready pull requests only if the iPhone app is affected,
+  # drafts never.
   ui-tests:
-    name: UI tests (${{ matrix.shard }}/2)
-    needs: checks
-    if: ${{ !cancelled() && needs.checks.outputs.ui == 'true' }}
+    name: UI tests (${{ matrix.shard }}/3)
+    if: ${{ github.event.pull_request.draft != true }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     runs-on: ${{ vars.APPLE_RUNNER || 'xcode-27' }}
     timeout-minutes: 180
     env:
       TZ: Europe/Berlin  # the seeds and the app have to agree on "today"
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # pull requests compare with the base branch
+      - name: Affected areas
+        id: areas
+        shell: bash
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          ui=true
+          if [ -n "$BASE" ]; then ui=$(python3 -I scripts/ci-areas.py --base "origin/$BASE" | sed -n 's/^ios=//p'); fi
+          echo "ui=$ui" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
+        if: steps.areas.outputs.ui == 'true'
         with:
           repository: ${{ github.repository_owner }}/timetrack-backend
           path: backend
       - name: Build backend
+        if: steps.areas.outputs.ui == 'true'
         working-directory: backend
         run: swift build --product App
       - name: Build app and UI tests
+        if: steps.areas.outputs.ui == 'true'
         run: |
           xcodebuild build-for-testing -project Timetrack.xcodeproj -scheme TimetrackIOS \
             -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 -quiet
       - name: Run UI tests
+        if: steps.areas.outputs.ui == 'true'
         run: |
           python3 -I scripts/ui-tests.py "$(cd backend && swift build --show-bin-path)/App" "$RUNNER_TEMP/dd" \
-            "$RUNNER_TEMP/ui" --shard $(( ${{ matrix.shard }} - 1 ))/2
+            "$RUNNER_TEMP/ui" --shard $(( ${{ matrix.shard }} - 1 ))/3
       - name: Crash reports
-        if: always()
+        if: ${{ always() && steps.areas.outputs.ui == 'true' }}
         run: |
           mkdir -p "$RUNNER_TEMP/ui/crashes"
           cp "$HOME"/Library/Logs/DiagnosticReports/Timetrack*.ips "$RUNNER_TEMP/ui/crashes/" 2>/dev/null || true
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: ${{ always() && steps.areas.outputs.ui == 'true' }}
         with:
           name: ui-tests-${{ matrix.shard }}
           retention-days: 14

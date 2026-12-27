@@ -166,6 +166,8 @@ class Server:
                                 timeout=180)
         if result.returncode:
             raise RuntimeError(f"{script} failed:\n{result.stdout}\n{result.stderr}")
+        if "bootstrap-admin attempt" in result.stderr:  # survived by a retry: still show it
+            print(result.stderr[-4000:], flush=True)
         return result.stdout
 
     def stop(self):
@@ -196,6 +198,9 @@ BOOTED = set()
 
 def prepare(udid, derived):
     """Boot and reset what a previous run may have left behind."""
+    # One simulator at a time: a second booted one only takes memory from the CI Mac.
+    for other in BOOTED - {udid}:
+        simctl("shutdown", other, check=False)
     if udid not in BOOTED:  # CI: the first boot of a fresh simulator showed no permission prompts, restart it once
         simctl("boot", udid, check=False)
         simctl("bootstatus", udid)

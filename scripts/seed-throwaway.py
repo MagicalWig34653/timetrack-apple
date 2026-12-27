@@ -15,7 +15,19 @@ exe = os.path.join(workdir, "App")
 shutil.copy(binary, exe)
 env = dict(os.environ, SMTP_FROM="noreply@example.test", SQLITE_PATH=os.path.join(workdir, "tt.sqlite"), AUTO_MIGRATE="true",
            PUBLIC_BASE_URL=f"http://localhost:{port}", WEBAUTHN_ORIGIN=f"http://localhost:{port}")
-subprocess.run([exe, "bootstrap-admin"], cwd=workdir, env=env, capture_output=True, check=True)
+# On CI Macs the backend now and then dies here with SIGTRAP (not reproduced locally): start over on an empty database, and
+# keep what it said.
+for attempt in range(1, 4):
+    bootstrap = subprocess.run([exe, "bootstrap-admin"], cwd=workdir, env=env, capture_output=True, text=True)
+    if not bootstrap.returncode:
+        break
+    print(f"bootstrap-admin attempt {attempt} exited {bootstrap.returncode}:", bootstrap.stdout[-2000:], bootstrap.stderr[-4000:],
+          file=sys.stderr, flush=True)
+    if attempt == 3:
+        bootstrap.check_returncode()
+    for suffix in ("", "-wal", "-shm"):
+        if os.path.exists(env["SQLITE_PATH"] + suffix):
+            os.remove(env["SQLITE_PATH"] + suffix)
 
 b64 = lambda raw: base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 token = b64(secrets.token_bytes(32))

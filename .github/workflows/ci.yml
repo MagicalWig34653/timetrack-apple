@@ -152,7 +152,7 @@ jobs:
         if: ${{ always() && steps.areas.outputs.ui == 'true' }}
         run: |
           mkdir -p "$RUNNER_TEMP/ui/crashes"
-          cp "$HOME"/Library/Logs/DiagnosticReports/Timetrack*.ips "$RUNNER_TEMP/ui/crashes/" 2>/dev/null || true
+          cp "$HOME"/Library/Logs/DiagnosticReports/{Timetrack,App}*.ips "$RUNNER_TEMP/ui/crashes/" 2>/dev/null || true
       - uses: actions/upload-artifact@v7
         if: ${{ always() && steps.areas.outputs.ui == 'true' }}
         with:

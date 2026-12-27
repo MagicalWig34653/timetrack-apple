@@ -16,11 +16,14 @@ def check(paths, areas):
 
 
 # Nothing a test or build reads.
-check(["docs/STATUS.md", "README.md", ".github/CODEOWNERS", "scripts/seed-throwaway.py", "LICENSE"], [])
+check(["docs/STATUS.md", "README.md", ".github/CODEOWNERS", "scripts/unused-strings.py", "LICENSE"], [])
 check([], [])
 # Only the drift check can fail for these.
-check(["Tests/iOSUI/SmokeTests.swift"], [])
 check(["Timetrack.xcodeproj/project.pbxproj"], [])
+# The UI tests, their runner and their seeds.
+for path in ["Tests/iOSUI/SmokeTests.swift", "scripts/ui-tests.py", "scripts/seed_common.py",
+             "scripts/seed-throwaway.py", "scripts/latency-proxy.py"]:
+    check([path], ["ios"])
 # One platform.
 check(["Sources/Mac/RootView.swift"], ["mac"])
 check(["Sources/WidgetMac/Widgets.swift"], ["mac"])

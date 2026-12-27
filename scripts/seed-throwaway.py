@@ -92,10 +92,19 @@ for offset, items in plans.items():
     if day < today:
         for item in items: seg(day, *item)
 if "--no-today" not in sys.argv:
+    items = [("work", "08:00", "12:15", "Planung Sprint"), ("travel", "12:30", "13:00", None), ("school", "13:30", "16:00", "Lernfeld 5")]
     if today == monday:  # on Mondays the current week has no past day; TimeSwipeDeleteTests needs this booking
-        seg(today, "work", "06:00", "07:30", "Updates ausgerollt")
-    for item in [("work", "08:00", "12:15", "Planung Sprint"), ("travel", "12:30", "13:00", None), ("school", "13:30", "16:00", "Lernfeld 5")]:
-        seg(today, *item)
+        items.insert(0, ("work", "06:00", "07:30", "Updates ausgerollt"))
+    # Nothing may lie in the future (a timer started by a test would overlap): earlier in the day the block is moved
+    # to before now and, right after midnight, compressed.
+    minutes = lambda hhmm: int(hhmm[:2]) * 60 + int(hhmm[3:])
+    now = dt.datetime.now(berlin)
+    first, last = minutes(items[0][1]), minutes(items[-1][2])
+    end = min(last, max(now.hour * 60 + now.minute - 5, 20))
+    start = max(0, end - (last - first))
+    moved = lambda hhmm: "%02d:%02d" % divmod(start + (minutes(hhmm) - first) * (end - start) // (last - first), 60)
+    for kind, a, b, note in items:
+        seg(today, kind, moved(a), moved(b), note)
 
 year = today.year
 monday = fixed or monday

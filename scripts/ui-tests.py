@@ -134,7 +134,7 @@ class Server:
         script = {"throwaway": "seed-throwaway.py", "offline": "seed-throwaway.py", "accent": "seed-throwaway.py",
                   "reauth": "seed-throwaway.py", "vacation": "seed-throwaway.py", "attachments": "seed-throwaway.py"
                   }.get(name, f"seed-{name}.py")
-        if name == "vacation":
+        if name in ("vacation", "attachments"):
             flags = ["--fixed-vacation"]
         if name == "offline":
             flags, port = ["--no-today"], port + 1300  # latency-proxy.py wants ports >= 19800
@@ -190,12 +190,22 @@ def pick_device(name):
     return matches[-1]["udid"]
 
 
-def prepare(udid):
+BOOTED = set()
+
+
+def prepare(udid, derived):
     """Boot and reset what a previous run may have left behind."""
+    if udid not in BOOTED:  # CI: the first boot of a fresh simulator showed no permission prompts, restart it once
+        simctl("boot", udid, check=False)
+        simctl("bootstatus", udid)
+        simctl("shutdown", udid, check=False)
+        BOOTED.add(udid)
     simctl("boot", udid, check=False)
     simctl("bootstatus", udid)
     simctl("uninstall", udid, APP_ID, check=False)
     simctl("keychain", udid, "reset", check=False)
+    # A permission can only be granted to an installed app; the test run keeps it when it installs over this one.
+    simctl("install", udid, str(derived / "Build" / "Products" / "Debug-iphonesimulator" / "Timetrack.app"), check=False)
     simctl("privacy", udid, "grant", "location-always", APP_ID, check=False)
     simctl("ui", udid, "appearance", "light")
 
@@ -269,7 +279,7 @@ def main():
             server = None
             try:
                 udid = udids.setdefault(entry["device"], pick_device(DEVICES[entry["device"]]))
-                prepare(udid)
+                prepare(udid, derived)
                 server = Server(binary, work, entry["seed"], 18600 + number * 3)
                 env = {**server.env, **entry["env"], "TT_SHOT_DIR": str(shots), "TT_SHOT_PREFIX": label}
                 if "TT_PLACE_ID" in env:  # the visit test expects the simulator to stand at the seeded place

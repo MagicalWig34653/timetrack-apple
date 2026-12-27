@@ -51,7 +51,7 @@ final class PlanBlocksTests: XCTestCase {
         let monday = day(offset: 0)
         let header = app.onScreen("time.day.\(monday)", timeout: 20)
         XCTAssertTrue(header.waitForExistence(timeout: 20))
-        header.tap()
+        header.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap() // the middle holds the add menu
         XCTAssertTrue(el("month.day_sheet").waitForExistence(timeout: 10))
         let school = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '08:00–12:00' AND label CONTAINS 'Schule'")).firstMatch
         XCTAssertTrue(school.waitForExistence(timeout: 10))

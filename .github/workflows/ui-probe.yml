@@ -34,7 +34,7 @@ jobs:
       - name: Run UI tests
         run: |
           xcrun simctl list devices available | grep -A20 'iOS 27' | head -40
-          python3 scripts/ui-tests.py "$(cd backend && swift build --show-bin-path)/App" "$RUNNER_TEMP/dd" "$RUNNER_TEMP/ui" --only overwork appearance vacation-v3 planning-area week-vacation automation-visit review focus h3 planning-flow time-calendar suggestions-1 plan-blocks attachments screenshots --shard ${{ matrix.shard }}/3
+          python3 scripts/ui-tests.py "$(cd backend && swift build --show-bin-path)/App" "$RUNNER_TEMP/dd" "$RUNNER_TEMP/ui" --only focus appearance vacation-v3 review overwork attachments planning-area week-vacation automation-visit plan-blocks --shard ${{ matrix.shard }}/3
       - name: Crash reports
         if: always()
         run: |

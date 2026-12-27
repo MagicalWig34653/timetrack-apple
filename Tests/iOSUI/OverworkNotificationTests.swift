@@ -22,7 +22,9 @@ final class OverworkNotificationTests: XCTestCase {
         limits.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         allowSystemAlert()
         let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: limits)
-        XCTAssertEqual(XCTWaiter().wait(for: [on], timeout: 30), .completed, "the switch turns on once permission is granted")
+        let granted = XCTWaiter().wait(for: [on], timeout: 30)
+        if granted != .completed { shot("ot1-overwork-not-granted") } // shows whether the system prompt was on screen
+        XCTAssertEqual(granted, .completed, "the switch turns on once permission is granted")
         XCTAssertEqual(limits.value as? String, "1")
         XCTAssertEqual(app.switches["overwork.planned_end"].value as? String, "0")
         XCTAssertEqual(app.switches["overwork.break"].value as? String, "0")

@@ -41,9 +41,6 @@ PLAN = [
     # No backend.
     run("background", "BackgroundLaunchTests"),
     run("calendar", "CalendarIntegrationTests"),
-    run("focus", "FocusFilterTests"),
-    run("overwork", "OverworkNotificationTests"),
-    run("reminders", "VacationReminderTests"),
     # Timer tests: no entries today, so a timer can start at any time of day.
     run("smoke", "SmokeTests", "throwaway --no-today"),
     run("nowbar", "NowBarTests", "throwaway --no-today"),
@@ -90,6 +87,10 @@ PLAN = [
     run("reports", "ReportsTests", "bh1"),
     run("work-model", "WorkModelStatsTests/testNewVersionAndEnd", "wm2"),
     run("account-stats", "WorkModelStatsTests/testTimeAccountCorrection WorkModelStatsTests/testStatisticsCharts", "wm2"),
+    # Notification prompts last: on a freshly booted CI simulator the notification service is not answering for minutes.
+    run("reminders", "VacationReminderTests"),
+    run("focus", "FocusFilterTests"),
+    run("overwork", "OverworkNotificationTests"),
 ]
 
 

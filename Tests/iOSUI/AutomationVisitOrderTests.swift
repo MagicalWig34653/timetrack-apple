@@ -18,9 +18,15 @@ final class AutomationVisitOrderTests: XCTestCase {
         app.launchEnvironment["TT_DEV_SERVER"] = server
         app.launchEnvironment["TT_DEV_COOKIE"] = cookie
         app.launchEnvironment["TT_DEV_CX1_LOCATION"] = "1"
+        app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        // A first launch without events caches the place: on a slow machine the sign-in is otherwise still running when the
+        // scripted arrival comes, and an arrival for an unknown place is dropped.
+        app.launch()
+        XCTAssertTrue(app.startControl.waitForExistence(timeout: 30))
+        sleep(10)
+        app.terminate()
         // Entered 15 minutes ago, checked (fix inside -> "Standort geprüft"), then the launch reconcile reports "not inside".
         app.launchEnvironment["TT_SIM_REGION"] = "enter:\(place)@3~900,check@5,inside:none@8"
-        app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
         XCTAssertTrue(app.startControl.waitForExistence(timeout: 20))
         sleep(18) // script fires after 3, 5 and 8 s; sending and the server's answer follow

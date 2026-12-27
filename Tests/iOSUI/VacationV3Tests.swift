@@ -89,9 +89,10 @@ final class VacationV3Tests: XCTestCase {
         el("attachment.row").firstMatch.tap()
         sleep(3)
         shot("preview")
-        for label in ["Schließen", "Close", "Done"] where app.buttons[label].exists { app.buttons[label].firstMatch.tap(); break }
+        app.closeQuickLook()
         XCTAssertTrue(el("attachments.done").waitForExistence(timeout: 10), "preview closed, sheet visible again")
         el("attachments.done").tap()
+        XCTAssertTrue(el("attachments.done").waitForNonExistence(timeout: 10), "sheet closed")
 
         // sort by status, reversed: grouping gives way to one result list
         el("absence.filter.reset").tap()

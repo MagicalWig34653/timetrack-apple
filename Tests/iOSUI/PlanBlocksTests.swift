@@ -49,7 +49,10 @@ final class PlanBlocksTests: XCTestCase {
         try launch()
         openZeit()
         let monday = day(offset: 0)
-        let header = app.onScreen("time.day.\(monday)", timeout: 20)
+        // The identifier is on the header and on its add menu; the header is the one that carries the day title.
+        let headers = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND label BEGINSWITH 'Mo'", "time.day.\(monday)"))
+        XCTAssertTrue(headers.firstMatch.waitForExistence(timeout: 20))
+        let header = headers.allElementsBoundByIndex.first(where: { $0.isHittable }) ?? headers.firstMatch
         XCTAssertTrue(header.waitForExistence(timeout: 20))
         header.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap() // the middle holds the add menu
         XCTAssertTrue(el("month.day_sheet").waitForExistence(timeout: 10))

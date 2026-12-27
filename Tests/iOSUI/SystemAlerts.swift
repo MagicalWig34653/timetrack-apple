@@ -15,6 +15,13 @@ extension XCUIApplication {
         return all.allElementsBoundByIndex.first(where: \.isHittable) ?? all.firstMatch
     }
 
+    /// Quick Look is a remote view: its close button can take long to show up, or never reach the accessibility tree.
+    func closeQuickLook() {
+        let close = buttons.matching(NSPredicate(format: "label IN {'Schließen', 'Close', 'Done'}")).firstMatch
+        if close.waitForExistence(timeout: 10) { close.tap() } else { coordinate(withNormalizedOffset: CGVector(dx: 0.093, dy: 0.096)).tap() }
+        _ = otherElements["QLPreviewControllerView"].waitForNonExistence(timeout: 10)
+    }
+
     /// Closes the day sheet of the "Zeit" screen, if it is open (it has a drag indicator, no button).
     func closeDaySheet(file: StaticString = #filePath, line: UInt = #line) {
         let sheet = descendants(matching: .any)["month.day_sheet"].firstMatch

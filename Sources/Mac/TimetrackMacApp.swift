@@ -1,4 +1,5 @@
 import AppKit
+import Network
 import SwiftUI
 import TimetrackCore
 import TimetrackDesign
@@ -158,7 +159,25 @@ enum MacBootstrap {
         }
     }
 
+    private static var connectivityWatch: Task<Void, Never>?
+
+    /// Sends waiting start/stop presses when the network returns, with or without a window.
+    private static func watchConnectivity(_ model: AppModel) {
+        guard connectivityWatch == nil else { return }
+        connectivityWatch = Task { [weak model] in
+            var wasSatisfied: Bool?
+            for await path in NWPathMonitor() {
+                let satisfied = path.status == .satisfied
+                defer { wasSatisfied = satisfied }
+                guard satisfied, wasSatisfied == false, let model else { continue }
+                await model.connectivityReturned()
+                await MacAutomationRuntime.shared.refreshPlaces(using: model.apiClient)
+            }
+        }
+    }
+
     static func run(_ model: AppModel) async {
+        watchConnectivity(model) // before the restore, so a network that comes back during it is noticed
         MacCompanion.shared.attach(model) // activity capture, presence, hotkey, Dock mode
         MacAutomationRuntime.shared.start()
         await model.restoreIfNeeded() // HG1: no teardown of an already signed-in UI when this runs again

@@ -27,13 +27,15 @@ enum TimerControlRunner {
         case .clear: markers.clear()
         }
         if let snapshot = plan.snapshot { snapshots.write(snapshot) }
-        if let queued = plan.queued { await queue.enqueue(queued) }
-        WidgetPublisher.reloadAll()
-        await TimerLiveActivity.sync(target: LiveActivityTarget.desired(snapshot: snapshots.read(), pause: markers.read(), iconStyle: LiveActivityIconStore().read(), tintStyle: LiveActivityTintStore().read()), source: "intent")
-
-        guard plan.queued != nil else { return }
-        let result = await queue.drain(client: client)
+        guard let queued = plan.queued else { return await publish() }
+        let result = await queue.send(queued, client: client) { await publish() }
         if result.delivered > 0 { await WidgetPublisher.refresh(client: client, source: "intent") }
+    }
+
+    /// Widgets and Live Activity show the press before it reaches the server.
+    private static func publish() async {
+        WidgetPublisher.reloadAll()
+        await TimerLiveActivity.sync(target: LiveActivityTarget.desired(snapshot: WidgetSnapshotStore().read(), pause: PauseMarkerStore().read(), iconStyle: LiveActivityIconStore().read(), tintStyle: LiveActivityTintStore().read()), source: "intent")
     }
 }
 #endif

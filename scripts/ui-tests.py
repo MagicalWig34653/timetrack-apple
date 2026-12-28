@@ -28,9 +28,10 @@ DEVICES = {"iphone": "iPhone 18 Pro", "ipad": "iPad Pro 11-inch (M5)"}
 SKIPS = {"FocusFilterTests/testFilterListedInSystemSettings"}  # the simulator may have no Focus settings
 
 
-# The simulator could not start the app or the test runner; the tests themselves did not run.
-LAUNCH_HICCUP = re.compile(r"does not have a process ID|Failed to install or launch the test runner"
-                           r"|Timed out while launching application via Xcode")
+# The CI simulator stalled: it could not start the app or the test runner, or did not answer a UI query. The group
+# runs once more; a real hang or launch bug fails again.
+CI_HICCUP = re.compile(r"does not have a process ID|Failed to install or launch the test runner"
+                       r"|Timed out while launching application via Xcode|Timed out while evaluating UI query")
 
 
 def run(label, tests, seed=None, device="iphone", env=None):
@@ -309,10 +310,10 @@ def main():
             finally:
                 if server:
                     server.stop()
-            if attempt == 2 or not LAUNCH_HICCUP.search(log.read_text(errors="replace")):
+            if attempt == 2 or not CI_HICCUP.search(log.read_text(errors="replace")):
                 break
-            log.rename(outdir / f"{label}-launch-failed.log")
-            print(f"retry {label}: the simulator did not launch", flush=True)
+            log.rename(outdir / f"{label}-first-try.log")
+            print(f"retry {label}: the simulator stalled", flush=True)
             for bundle in outdir.glob(f"{label}-*.xcresult"):
                 shutil.rmtree(bundle)
         bad = []

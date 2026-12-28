@@ -45,7 +45,7 @@ final class TimeCalendarTests: XCTestCase {
         XCTAssertTrue(app.segmentedControls["time.zoom"].exists || el("time.zoom").exists, "month and week are one switch of one screen")
         sleep(1)
         shot("week")
-        el("time.week_details").tap()
+        app.onScreen("time.week_details").tap()
         XCTAssertTrue(el("week.summary").waitForExistence(timeout: 15))
         sleep(1)
         shot("week-balance")

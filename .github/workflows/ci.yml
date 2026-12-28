@@ -6,31 +6,30 @@
 # Documentation: docs/CI.md in the backend repository.
 name: CI
 
-# One Mac job instead of one per check: the runners are shared by the whole account, so every queued job costs a wait.
+# One Mac job for all checks (plus the three UI test shards): the runners are shared by the whole account, so every
+# queued job costs a wait.
 # There is deliberately no separate planning job, it would queue on its own before the Mac job could.
-# Main, ci/** branches and ready pull requests run everything. Draft pull requests run only what the change touches
-# (scripts/ci-areas.py); a draft cannot be merged. Documentation-only changes start nothing.
+# Macs are shared by all repositories: push and pull request only run the Linux check. The Mac jobs run
+# in a started run: a bundle (bundle/**, started by the shared start queue), the night, a release, or by hand. Only
+# that run is named `test-scope (full)`; without it nothing is merged, pull requests from forks included.
 on:
   push:
-    branches: [main, 'ci/**']  # ci/<name>: a full run for a branch without a pull request
-    # Documentation is read by no step, so it takes no Mac, on main either.
-    paths-ignore: &docs ['docs/**', '**.md', LICENSE, .gitignore, .github/CODEOWNERS, '.github/ISSUE_TEMPLATE/**']
+    branches: [main, 'bundle/**']
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore: *docs
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   # Every step runs even if an earlier one failed, so one run reports all results.
   checks:
     name: Drift check, packages and builds
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ${{ vars.APPLE_RUNNER || 'xcode-27' }}
     timeout-minutes: 60
     steps:
@@ -81,13 +80,12 @@ jobs:
         if: ${{ !cancelled() && steps.areas.outputs.design == 'true' }}
         working-directory: Packages/TimetrackDesign
         run: swift test --build-system native
-      # build-for-testing also compiles the UI tests, which drafts would otherwise not check at all.
-      - name: Build TimetrackIOS and its UI tests (unsigned)
+      - name: Build TimetrackIOS (unsigned)
         if: ${{ !cancelled() && steps.areas.outputs.ios == 'true' }}
         run: |
           xcodebuild -project Timetrack.xcodeproj -scheme TimetrackIOS -configuration Debug \
             -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/derived-ios" \
-            CODE_SIGNING_ALLOWED=NO build-for-testing
+            CODE_SIGNING_ALLOWED=NO build
       - name: Build TimetrackMac (unsigned)
         if: ${{ !cancelled() && steps.areas.outputs.mac == 'true' }}
         run: |
@@ -102,12 +100,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO build
 
   # The simulator tests against a throwaway backend with invented data. Three shards, about an hour and a quarter each.
-  # They do not wait for the checks (that would add up to an hour to every full run), so each shard decides by itself
-  # whether it has anything to do: main and ci/** always, ready pull requests only if the iPhone app is affected,
-  # drafts never.
+  # Started runs only, like the checks. They do not wait for them (that would add up to an hour to every full run), so
+  # each shard decides by itself whether it has anything to do: a bundle only if it affects the iPhone app, every
+  # other started run (night, release, by hand) always.
   ui-tests:
     name: UI tests (${{ matrix.shard }}/3)
-    if: ${{ github.event.pull_request.draft != true }}
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -119,12 +117,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0  # pull requests compare with the base branch
+          fetch-depth: 0  # bundles compare with main
       - name: Affected areas
         id: areas
         shell: bash
         env:
-          BASE: ${{ github.base_ref }}
+          BASE: ${{ startsWith(github.ref, 'refs/heads/bundle/') && 'main' || '' }}
         run: |
           ui=true
           if [ -n "$BASE" ]; then ui=$(python3 -I scripts/ci-areas.py --base "origin/$BASE" | sed -n 's/^ios=//p'); fi
@@ -164,3 +162,27 @@ jobs:
             ${{ runner.temp }}/ui/failures
             ${{ runner.temp }}/ui/crashes
             ${{ runner.temp }}/ui/shots
+
+  linux:
+    name: Linux check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 -B scripts/test_linux_check.py
+      - run: python3 -I scripts/linux_check.py docs
+
+  verdict:
+    name: ${{ github.event_name == 'workflow_dispatch' && 'test-scope' || 'linux-check' }} (full)
+    needs: [linux, checks, ui-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+          MAC_RUN: ${{ github.event_name == 'workflow_dispatch' }}
+        run: python3 -I scripts/linux_check.py gate

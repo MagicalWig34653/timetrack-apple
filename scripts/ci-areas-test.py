@@ -49,10 +49,8 @@ for path in ["project.yml", "Icons/TimetrackTeal.icon/icon.json", ".github/workf
     check([path], ALL)
 # Areas add up.
 check(["docs/STATUS.md", "Sources/Mac/A.swift", "Sources/Focus/B.swift"], ["ios", "mac"])
-# Documentation starts no Mac job, neither as a pull request nor when pushed to main: both triggers ignore the same paths.
+# Macs are shared: the Mac job runs only in a started run, so no push or pull request (documentation included) takes one.
 workflow = pathlib.Path(__file__).parent.parent.joinpath(".github/workflows/ci.yml").read_text()
-triggers = workflow.split("\non:\n", 1)[1].split("\npermissions:", 1)[0]
-push, pull_request = triggers.split("  pull_request:", 1)
-assert "paths-ignore: &docs ['docs/**'" in push, "push must ignore documentation"
-assert "paths-ignore: *docs" in pull_request, "pull requests must ignore the same paths as pushes"
+job = workflow.split("\n  checks:\n", 1)[1].split("\n  linux:\n", 1)[0]
+assert "\n    if: github.event_name == 'workflow_dispatch'\n" in job, "the Mac job must run only when started"
 print("ok")

@@ -2,7 +2,7 @@
 
 ## Stand
 - `scripts/ui-tests.py` plant jede Testmethode genau einmal (`--check` in der CI), befüllt je Gruppe ein eigenes Wegwerf-Backend (nur erfundene Daten).
-- `ci.yml`: Job `ui-tests` in drei Teilen. Bilder, Protokolle und Absturzberichte im Artefakt `ui-tests-<n>`.
+- `ci.yml`: Job `ui-tests` in drei Teilen, nur im gestarteten Lauf (`bundle/**`, Nacht, Release, von Hand) und Teil des Sammel-Jobs `test-scope (full)`. Bilder, Protokolle und Absturzberichte im Artefakt `ui-tests-<n>`.
 - Lokal eine Gruppe: `xcodebuild build-for-testing …`, dann `scripts/ui-tests.py <Backend-Binary> <DerivedData> <Ausgabe> --only <Gruppe>` (in der Simulator-Sperre).
 
 ## App-Fehler, die die Tests gefunden haben

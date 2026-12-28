@@ -15,7 +15,19 @@ exe = os.path.join(workdir, "App")
 shutil.copy(binary, exe)
 env = dict(os.environ, SMTP_FROM="noreply@example.test", SQLITE_PATH=os.path.join(workdir, "tt.sqlite"), AUTO_MIGRATE="true",
            PUBLIC_BASE_URL=f"http://localhost:{port}", WEBAUTHN_ORIGIN=f"http://localhost:{port}")
-subprocess.run([exe, "bootstrap-admin"], cwd=workdir, env=env, capture_output=True, check=True)
+# On CI Macs the backend now and then dies here with SIGTRAP (not reproduced locally): start over on an empty database, and
+# keep what it said.
+for attempt in range(1, 4):
+    bootstrap = subprocess.run([exe, "bootstrap-admin"], cwd=workdir, env=env, capture_output=True, text=True)
+    if not bootstrap.returncode:
+        break
+    print(f"bootstrap-admin attempt {attempt} exited {bootstrap.returncode}:", bootstrap.stdout[-2000:], bootstrap.stderr[-4000:],
+          file=sys.stderr, flush=True)
+    if attempt == 3:
+        bootstrap.check_returncode()
+    for suffix in ("", "-wal", "-shm"):
+        if os.path.exists(env["SQLITE_PATH"] + suffix):
+            os.remove(env["SQLITE_PATH"] + suffix)
 
 b64 = lambda raw: base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 token = b64(secrets.token_bytes(32))
@@ -58,7 +70,13 @@ if isinstance(session, dict) and session.get("csrfToken"): csrf = session["csrfT
 
 berlin = ZoneInfo("Europe/Berlin")
 today = dt.datetime.now(berlin).date()
-call("POST", "/work-models", {"validFrom": (today - dt.timedelta(days=today.weekday() + 7)).isoformat(), "timezone": "Europe/Berlin", "weeklyTargetSeconds": 38 * 3600 + 1800,
+# --fixed-vacation pins the absences to September of this year, so the counted days do not depend on the run date.
+fixed = None
+if "--fixed-vacation" in sys.argv:
+    fixed = dt.date(today.year, 9, 1) + dt.timedelta(days=(7 - dt.date(today.year, 9, 1).weekday()) % 7)
+# The work model starts one week before the reference week: absences before it count zero days.
+valid_from = (fixed or today - dt.timedelta(days=today.weekday())) - dt.timedelta(days=7)
+call("POST", "/work-models", {"validFrom": valid_from.isoformat(), "timezone": "Europe/Berlin", "weeklyTargetSeconds": 38 * 3600 + 1800,
                               "workdays": [1, 2, 3, 4, 5], "roundingEnabled": True, "roundingMinutes": 15})
 call("PUT", "/vacation/settings", {"region": "DE-ST", "annualEntitlementHalfDays": 60, "carryOver": {}, "carryOverExpiry": None}) if False else None
 
@@ -86,13 +104,25 @@ for offset, items in plans.items():
     if day < today:
         for item in items: seg(day, *item)
 if "--no-today" not in sys.argv:
-    for item in [("work", "08:00", "12:15", "Planung Sprint"), ("travel", "12:30", "13:00", None), ("school", "13:30", "16:00", "Lernfeld 5")]:
-        seg(today, *item)
+    items = [("work", "08:00", "12:15", "Planung Sprint"), ("travel", "12:30", "13:00", None), ("school", "13:30", "16:00", "Lernfeld 5")]
+    if today == monday:  # on Mondays the current week has no past day; TimeSwipeDeleteTests needs this booking
+        items.insert(0, ("work", "06:00", "07:30", "Updates ausgerollt"))
+    # Nothing may lie in the future (a timer started by a test would overlap): earlier in the day the block is moved
+    # to before now and, right after midnight, compressed.
+    minutes = lambda hhmm: int(hhmm[:2]) * 60 + int(hhmm[3:])
+    now = dt.datetime.now(berlin)
+    first, last = minutes(items[0][1]), minutes(items[-1][2])
+    end = min(last, max(now.hour * 60 + now.minute - 5, 20))
+    start = max(0, end - (last - first))
+    moved = lambda hhmm: "%02d:%02d" % divmod(start + (minutes(hhmm) - first) * (end - start) // (last - first), 60)
+    for kind, a, b, note in items:
+        seg(today, kind, moved(a), moved(b), note)
 
 year = today.year
+monday = fixed or monday
 nxt = monday + dt.timedelta(days=21)
 for kind, start, end, status in [("vacation", nxt, nxt + dt.timedelta(days=4), "approved"), ("sick", monday - dt.timedelta(days=20), monday - dt.timedelta(days=19), "taken"),
-                                 ("vacation", monday + dt.timedelta(days=60), monday + dt.timedelta(days=67), "planned"),
+                                 ("vacation", monday + dt.timedelta(days=60), monday + dt.timedelta(days=66 if fixed else 67), "planned"),
                                  ("excused", monday - dt.timedelta(days=40), monday - dt.timedelta(days=40), "taken")]:
     try: call("POST", "/absences", {"kind": kind, "startDate": start.isoformat(), "endDate": end.isoformat(), "status": status})
     except SystemExit as error: print("absence skipped:", error, file=sys.stderr)

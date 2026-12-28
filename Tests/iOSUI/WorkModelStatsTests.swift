@@ -44,10 +44,7 @@ final class WorkModelStatsTests: XCTestCase {
         XCTAssertTrue(weekly.waitForExistence(timeout: 10))
         XCTAssertTrue(el("workmodel.new.consequence").exists)
         shot("workmodel-new")
-        weekly.tap()
-        weekly.press(forDuration: 1.0)
-        if app.menuItems["Alles auswählen"].waitForExistence(timeout: 2) { app.menuItems["Alles auswählen"].tap() }
-        weekly.typeText("35:00")
+        weekly.replaceText("35:00")
         let create = el("workmodel.new.create")
         scrollTo(create)
         create.tap()

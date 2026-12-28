@@ -85,7 +85,10 @@ struct WeekPlannerView: View {
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) { saveBar }
         // Re-runs when a load ends without a result (superseded by a week hand-over), so the planner is never left blank.
-        .task(id: store.isLoading) { if store.week == nil && !store.isLoading && store.error == nil && !store.isUnavailable { await store.load() } }
+        // Not `.task(id: store.isLoading)`: starting the load changes the id, which cancelled that very load and left the planner blank.
+        .onChange(of: store.isLoading, initial: true) {
+            if store.week == nil && !store.isLoading && store.error == nil && !store.isUnavailable { Task { await store.load() } }
+        }
         .refreshable { if !store.isDirty { await store.load() } }
         .task(id: store.supportsBlocks) {
             // Places for the block editor (optional; a failed read just hides the place menu).

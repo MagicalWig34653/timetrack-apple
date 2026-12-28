@@ -35,8 +35,9 @@ final class WeekVacationTests: XCTestCase {
 
     /// Z2: the week balance unfolds inside the week header of the Zeit screen (week zoom).
     private func openWeekDetails() {
-        XCTAssertTrue(el("time.week_details").waitForExistence(timeout: 15))
-        el("time.week_details").tap()
+        let details = app.onScreen("time.week_details")
+        XCTAssertTrue(details.waitForExistence(timeout: 15))
+        details.tap()
     }
 
     /// Z2: the week planner is the editing mode of the week zoom.
@@ -69,13 +70,13 @@ final class WeekVacationTests: XCTestCase {
         sleep(1)
 
         openPlanner()
-        XCTAssertTrue(el("plan.standard").waitForExistence(timeout: 15))
+        XCTAssertTrue(el("plan.week_menu").waitForExistence(timeout: 15))
         sleep(1)
         shot("planner-empty")
         expectDirty("Alles gespeichert")
         for _ in 0..<3 where el("plan.dirty_state").label != "Nicht gespeichert" {
-            scrollTo("plan.standard")
-            el("plan.standard").tap()
+            el("plan.week_menu").tap()
+            app.buttons["Standardwoche"].tap()
             sleep(1)
         }
         expectDirty("Nicht gespeichert")

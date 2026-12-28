@@ -257,6 +257,7 @@
 		A3482430E86BC604BD3A6099 /* FocusNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = B761C2EA9067E60DEF3A5F52 /* FocusNotifications.swift */; };
 		A4622FA488234E56FA7154BB /* PlanningShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = D46440267C56A837E5719850 /* PlanningShared.swift */; };
 		A4895B951818FA56A9B32BAD /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10F94BC7DC26E230FC2EF77F /* RootView.swift */; };
+		A59FB7EE9651812239235A95 /* SystemAlerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47A6572AF85E64BA14354CA2 /* SystemAlerts.swift */; };
 		A682131CE8002DBE149F4469 /* PushFeedsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED6EF7C8EE20718A611350BB /* PushFeedsTests.swift */; };
 		A69C7F41729091821CFACB67 /* TTFramesShovel.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9208B3BB661ECEAD30D53874 /* TTFramesShovel.ttf */; };
 		A7176A5C7E358DBA9C90057E /* PlanGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5B8594F1AE8E9EDA0C3B820 /* PlanGridView.swift */; };
@@ -543,6 +544,7 @@
 		43ED479EF914202229D38394 /* TimetrackCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = TimetrackCore; path = Packages/TimetrackCore; sourceTree = SOURCE_ROOT; };
 		45BBA98930EA7F814FC99E21 /* TimetrackDebug.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TimetrackDebug.entitlements; sourceTree = "<group>"; };
 		45D426D4F5526E88C9CB569F /* DayOutlookViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayOutlookViews.swift; sourceTree = "<group>"; };
+		47A6572AF85E64BA14354CA2 /* SystemAlerts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemAlerts.swift; sourceTree = "<group>"; };
 		47B4077A601B4FCC66694F86 /* TimetrackOrange.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = TimetrackOrange.icon; sourceTree = "<group>"; };
 		48532679BA93CAFBAFCAE3DA /* AboutSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutSection.swift; sourceTree = "<group>"; };
 		486AD4658C3963C2647D81AB /* TimetrackTeal.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = TimetrackTeal.icon; sourceTree = "<group>"; };
@@ -920,6 +922,7 @@
 				2CBD6A82D7FCEEADF71ACDDC /* SettingsShotTests.swift */,
 				703E8448D5AC9FE1130AC6B0 /* SmokeTests.swift */,
 				4CBE9F0838998E11FE54394B /* SuggestionsTrashTests.swift */,
+				47A6572AF85E64BA14354CA2 /* SystemAlerts.swift */,
 				673DD3F5DA3A19CD40620537 /* TimeCalendarTests.swift */,
 				6C3C3ECA98BB99EF568CE7C1 /* TimePolishShotTests.swift */,
 				5AC41C28CD18FC266C9DD8C8 /* TimeSwipeDeleteTests.swift */,
@@ -1925,6 +1928,7 @@
 				221B639972E6946AC6437BD4 /* SettingsShotTests.swift in Sources */,
 				A9B06F04E9CB5767E9F1056E /* SmokeTests.swift in Sources */,
 				AB736962669B87E3ECD683C1 /* SuggestionsTrashTests.swift in Sources */,
+				A59FB7EE9651812239235A95 /* SystemAlerts.swift in Sources */,
 				1DDB2CA107A46D28573487E6 /* TimeCalendarTests.swift in Sources */,
 				93E1BABAC7C79B32FA183BF7 /* TimePolishShotTests.swift in Sources */,
 				32313974965D13E11E8A933B /* TimeSwipeDeleteTests.swift in Sources */,

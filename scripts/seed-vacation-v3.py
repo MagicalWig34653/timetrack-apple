@@ -46,6 +46,8 @@ def upload(name, content_type, data):
 
 import datetime as dt
 today = dt.date.today()
+if "--fixed-vacation" in sys.argv:  # like seed-throwaway.py: offsets around the first Monday of September stay in this year
+    today = dt.date(today.year, 9, 1) + dt.timedelta(days=(7 - dt.date(today.year, 9, 1).weekday()) % 7)
 d = lambda days: (today + dt.timedelta(days=days)).isoformat()
 made = {}
 for key, kind, start, end, status in [

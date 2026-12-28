@@ -14,12 +14,14 @@ import subprocess
 ALL = ("core", "design", "ios", "mac", "watch")
 
 # Files no CI step reads.
-IGNORED = r"docs/|[^/]*\.md$|\.github/(?!workflows/)|scripts/(?!ci-areas)|LICENSE$|\.gitignore$"
+IGNORED = r"docs/|[^/]*\.md$|\.github/(?!workflows/)|scripts/(?!ci-areas|ui-tests|seed|latency-proxy)|LICENSE$|\.gitignore$"
 
 # First match wins. "core" also covers the files the core tests read from the checkout (LiveActivityWatchConfigTests).
 RULES = [
     # Only the XcodeGen drift check, which runs in every Mac job.
-    (r"Tests/iOSUI/|Timetrack\.xcodeproj/", ()),
+    (r"Timetrack\.xcodeproj/", ()),
+    # The UI tests, their runner and the data they are seeded with.
+    (r"Tests/iOSUI/|scripts/(ui-tests|seed|latency-proxy)", ("ios",)),
     (r"Packages/TimetrackCore/Tests/", ("core",)),
     (r"Packages/TimetrackDesign/Tests/", ("design",)),
     (r"Packages/TimetrackDesign/", ("design", "ios", "mac", "watch")),

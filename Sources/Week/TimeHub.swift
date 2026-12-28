@@ -397,7 +397,9 @@ struct TimeHub: View {
         TTHaptics.play(.softTap)
         switch zoom {
         case .month: jumpMonth(to: visibleMonth.adding(count), animated: true)
-        case .week: switchWeek(count)
+        case .week:
+            // The planner has no pages to scroll: move the anchor, asking first when there are unsaved changes.
+            if isPlanning { navigate { withAnimation(animation) { focus.shiftWeeks(count) } } } else { switchWeek(count) }
         }
     }
 

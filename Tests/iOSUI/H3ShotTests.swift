@@ -42,8 +42,8 @@ final class H3ShotTests: XCTestCase {
         // Start with a 15 minute head start: the running entry begins 15 minutes ago.
         el(app, "nowsheet.head15").tap()
         guard el(app, "nowsheet.stop").waitForExistence(timeout: 10) else { throw XCTSkip("seed data overlaps the current time") }
-        XCTAssertTrue(el(app, "nowsheet.pause").exists, "work entries offer a pause")
-        XCTAssertTrue(el(app, "nowsheet.earlier5").exists)
+        XCTAssertTrue(el(app, "nowsheet.pause").waitForExistence(timeout: 10), "work entries offer a pause")
+        XCTAssertTrue(el(app, "nowsheet.earlier5").waitForExistence(timeout: 10))
         shot("\(prefix)-sheet-running")
         el(app, "nowsheet.earlier5").tap()
         XCTAssertTrue(el(app, "nowsheet.context").exists)

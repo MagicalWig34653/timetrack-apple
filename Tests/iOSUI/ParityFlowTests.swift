@@ -53,10 +53,7 @@ final class ParityFlowTests: XCTestCase {
         openVacationSettings()
         let field = el("settings.entitlement")
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
-        field.press(forDuration: 1.0)
-        if app.menuItems["Alles auswählen"].waitForExistence(timeout: 1) { app.menuItems["Alles auswählen"].tap() }
-        field.typeText("28")
+        field.replaceText("28")
         shot("vacation-edit")
         el("settings.save").tap()
         el("settings.done").tap()
@@ -84,10 +81,7 @@ final class ParityFlowTests: XCTestCase {
         editButton.tap()
         XCTAssertTrue(el("workmodel.warning").waitForExistence(timeout: 15))
         let weekly = el("workmodel.field.weekly")
-        weekly.tap()
-        weekly.press(forDuration: 1.0)
-        if app.menuItems["Alles auswählen"].waitForExistence(timeout: 1) { app.menuItems["Alles auswählen"].tap() }
-        weekly.typeText("34:00")
+        weekly.replaceText("34:00")
         let line = el("workmodel.preview.line")
         XCTAssertTrue(line.waitForExistence(timeout: 10), "preview must appear")
         let save = el("workmodel.save")

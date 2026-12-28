@@ -32,6 +32,7 @@ final class AppIconSwitchTests: XCTestCase {
         scrollTo(primary, in: app)
         if !primary.isSelected { // the simulator keeps the icon of an earlier run
             primary.tap()
+            confirmIconChange(app)
             XCTAssertTrue(waitSelected(primary, app))
         }
         shot("\(prefix)-icons-top")
@@ -39,12 +40,14 @@ final class AppIconSwitchTests: XCTestCase {
         let sunset = icon(app, "TimetrackSunset")
         scrollTo(sunset, in: app)
         sunset.tap()
+        confirmIconChange(app)
         XCTAssertTrue(waitSelected(sunset, app), "Feierabend Abendrot must be selected after the change")
         shot("\(prefix)-icons-sunset")
 
         let clock = icon(app, "TimetrackClockDark")
         scrollTo(clock, in: app)
         clock.tap()
+        confirmIconChange(app)
         let switched = waitSelected(clock, app)
         shot("\(prefix)-icons-clock")
         XCTAssertTrue(switched)
@@ -52,6 +55,7 @@ final class AppIconSwitchTests: XCTestCase {
 
         scrollTo(primary, in: app)
         primary.tap()
+        confirmIconChange(app)
         XCTAssertTrue(waitSelected(primary, app), "switching back restores the primary icon")
     }
 
@@ -59,15 +63,27 @@ final class AppIconSwitchTests: XCTestCase {
         app.buttons["appearance.icon.\(name)"]
     }
 
+    /// iOS announces every icon change with an alert, which would otherwise cover the grid for the next tap.
+    private func confirmIconChange(_ app: XCUIApplication) {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0..<10 {
+            for alerts in [app.alerts, springboard.alerts] where alerts.buttons["OK"].exists {
+                alerts.buttons["OK"].tap()
+                return
+            }
+            sleep(1)
+        }
+    }
+
     private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
         // Hittable is not enough: the navigation bar and the tab bar blur content that is still "hittable".
         let window = app.windows.firstMatch.frame
         func visible() -> Bool {
             element.exists && element.isHittable
-                && element.frame.minY > window.minY + 140 && element.frame.maxY < window.maxY - 130
+                && element.frame.minY > window.minY + 140 && element.frame.maxY < window.maxY - 190
         }
-        for _ in 0..<6 where !visible() { app.swipeUp() }
-        for _ in 0..<12 where !visible() { app.swipeDown() }
+        for _ in 0..<10 where !visible() { app.swipeUp(velocity: .slow) }
+        for _ in 0..<20 where !visible() { app.swipeDown(velocity: .slow) }
         XCTAssertTrue(visible(), "\(element) not reachable")
     }
 

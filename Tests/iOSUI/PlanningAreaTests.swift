@@ -48,8 +48,10 @@ final class PlanningAreaTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(rows.count, 4)
         rows.element(boundBy: 1).tap()
         // Z2: the week opens in the planning mode of the Zeit screen (no second planner screen is pushed).
-        XCTAssertTrue(el("plan.standard").waitForExistence(timeout: 15))
+        XCTAssertTrue(el("plan.week_menu").waitForExistence(timeout: 15))
         XCTAssertTrue(el("week.plan.done").waitForExistence(timeout: 10))
+        sleep(1)
+        shot("planner")
     }
 
     func testSharesCreateToggleRevokeAndIncomingView() throws {

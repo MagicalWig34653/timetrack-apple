@@ -41,9 +41,10 @@ final class VacationV3Tests: XCTestCase {
         openVacation()
         sleep(1)
         shot("ring")
-        let ring = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Urlaubsverbrauch'")).firstMatch
-        XCTAssertTrue(ring.exists, "ring has a spoken summary")
-        XCTAssertTrue(ring.label.contains("8 Tage genommen oder genehmigt") && ring.label.contains("10 Tage geplant"), ring.label)
+        let account = el("vacation.account")
+        XCTAssertTrue(account.exists, "the account card has a spoken summary")
+        XCTAssertTrue(account.label.contains("Genehmigt, 8 Tage") && account.label.contains("Beantragt, 2 Tage, Geplant, 8 Tage"),
+                      account.label)
 
         // list: grouped by default, paperclip on the two absences with attachments
         el("absence.filter").tap()
@@ -88,9 +89,10 @@ final class VacationV3Tests: XCTestCase {
         el("attachment.row").firstMatch.tap()
         sleep(3)
         shot("preview")
-        for label in ["Schließen", "Close", "Done"] where app.buttons[label].exists { app.buttons[label].firstMatch.tap(); break }
+        app.closeQuickLook()
         XCTAssertTrue(el("attachments.done").waitForExistence(timeout: 10), "preview closed, sheet visible again")
         el("attachments.done").tap()
+        XCTAssertTrue(el("attachments.done").waitForNonExistence(timeout: 10), "sheet closed")
 
         // sort by status, reversed: grouping gives way to one result list
         el("absence.filter.reset").tap()

@@ -48,7 +48,7 @@ final class FocusFilterTests: XCTestCase {
         let ask = app.buttons["focus.notify.ask"]
         if ask.waitForExistence(timeout: 10) {
             ask.tap()
-            app.tap() // lets the interruption monitor answer the system alert
+            allowSystemAlert(timeout: 20)
             sleep(1)
         }
         let real = app.switches["focus.test.real"]

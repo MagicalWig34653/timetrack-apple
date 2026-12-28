@@ -45,33 +45,40 @@ final class TimeCalendarTests: XCTestCase {
         XCTAssertTrue(app.segmentedControls["time.zoom"].exists || el("time.zoom").exists, "month and week are one switch of one screen")
         sleep(1)
         shot("week")
-        el("time.week_details").tap()
+        app.onScreen("time.week_details").tap()
         XCTAssertTrue(el("week.summary").waitForExistence(timeout: 15))
         sleep(1)
         shot("week-balance")
     }
 
-    /// Month zoom: the grid, the selected day's details below (entries, plan, absences, actions) without a sheet; swipe pages the months.
+    /// Month zoom: a continuous month list; a tap on a day opens its details (entries, plan, absences, actions) in the day sheet.
     func testMonthZoom() throws {
         try launch(zoom: "month")
         open("Zeit", "time")
         XCTAssertTrue(el("calendar.title").waitForExistence(timeout: 10))
-        XCTAssertTrue(el("day.actions").waitForExistence(timeout: 10), "details of the selected day show without opening a sheet")
+        let today = el("day.\(dayString(Date()))")
+        XCTAssertTrue(today.waitForExistence(timeout: 10))
+        today.tap()
+        XCTAssertTrue(el("day.actions").waitForExistence(timeout: 10), "a tap on a day shows its details")
         XCTAssertTrue(el("day.entries").exists || el("day.entries.empty").exists, "the recorded entries of the day are part of the details")
         sleep(1)
         shot("month")
+        app.closeDaySheet()
         let before = el("calendar.title").label
         app.buttons["calendar.next"].tap()
         waitForTitleChange(from: before)
         XCTAssertNotEqual(el("calendar.title").label, before)
         shot("month-next")
 
-        // Swipe back over the grid (the pager follows the finger and settles on the previous month).
+        // Scrolling the list moves the month title.
         let afterNext = el("calendar.title").label
-        let grid = el("day.\(firstOfVisibleMonthGuess())").exists ? el("day.\(firstOfVisibleMonthGuess())") : app.scrollViews.firstMatch
-        grid.swipeRight()
+        el("month.list").swipeDown(velocity: .fast)
         waitForTitleChange(from: afterNext)
-        XCTAssertEqual(el("calendar.title").label, before, "one swipe, one month")
+        XCTAssertNotEqual(el("calendar.title").label, afterNext, "scrolling must move the month title")
+        el("time.today").tap()
+        for _ in 0..<10 where el("calendar.title").label != before { sleep(1) }
+        app.buttons["calendar.next"].tap()
+        waitForTitleChange(from: before)
 
         // Seeded approved vacation starts three weeks after this week's Monday (visible in the following month for most weeks).
         var cal = Calendar(identifier: .iso8601); cal.timeZone = TimeZone(identifier: "Europe/Berlin")!
@@ -83,6 +90,7 @@ final class TimeCalendarTests: XCTestCase {
             target.tap()
             sleep(1)
             shot("month-vacation-day")
+            app.closeDaySheet()
         }
         el("time.today").tap()
         for _ in 0..<10 where el("calendar.title").label != before { sleep(1) }
@@ -103,13 +111,6 @@ final class TimeCalendarTests: XCTestCase {
         return f.string(from: date)
     }
 
-    /// Any day of the visible month: the 15th of the month shown by the title is not known to the test, so use today's month plus one (after "next").
-    private func firstOfVisibleMonthGuess() -> String {
-        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Europe/Berlin")!
-        let next = cal.date(byAdding: .month, value: 1, to: Date())!
-        let c = cal.dateComponents([.year, .month], from: next)
-        return String(format: "%04d-%02d-15", c.year!, c.month!)
-    }
 
     /// Frame-time approximation while paging through months (Z2 measurement; numbers are in the handoff). A display link inside the Debug
     /// build counts frames and long frame intervals (`TT_DEV_FRAMEMETER`). TT_PERF_BASELINE=1 opens the old "Kalender" tab of the build

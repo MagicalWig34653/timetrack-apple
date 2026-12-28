@@ -49,8 +49,15 @@ final class PlanBlocksTests: XCTestCase {
         try launch()
         openZeit()
         let monday = day(offset: 0)
-        XCTAssertTrue(el("time.plan_blocks.\(monday)").waitForExistence(timeout: 20))
-        XCTAssertTrue(app.staticTexts["08:00–12:00 Schule"].exists)
+        // The identifier is on the header and on its add menu; the header is the one that carries the day title.
+        let headers = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND label BEGINSWITH 'Mo'", "time.day.\(monday)"))
+        XCTAssertTrue(headers.firstMatch.waitForExistence(timeout: 20))
+        let header = headers.allElementsBoundByIndex.first(where: { $0.isHittable }) ?? headers.firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 20))
+        header.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap() // the middle holds the add menu
+        XCTAssertTrue(el("month.day_sheet").waitForExistence(timeout: 10))
+        let school = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '08:00–12:00' AND label CONTAINS 'Schule'")).firstMatch
+        XCTAssertTrue(school.waitForExistence(timeout: 10))
         sleep(1)
         shot("week-list")
     }
